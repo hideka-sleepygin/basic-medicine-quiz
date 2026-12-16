@@ -102,7 +102,7 @@ label.ck span{flex:1}label.ck small{color:var(--mut);font-size:13px}
       <div class="row"><button class="go" id="w1">下載學生卷</button><button class="go" id="w2">下載答案卷</button><button id="copy">複製文字</button><button class="new">開新考卷</button></div>
       <p id="dlmsg" role="alert" hidden></p>
       <div class="row"><button id="mixq">打亂題序</button><button id="mixo">打亂選項</button></div>
-      <div class="row" style="gap:4px 18px"><label class="ck"><input type="checkbox" id="showa" checked><span>畫面顯示答案與解析</span></label><label class="ck"><input type="checkbox" id="showsrc"><span>學生卷印出題目來源</span></label></div>
+      <div class="row" style="gap:4px 18px"><label class="ck"><input type="checkbox" id="showa" checked><span>畫面顯示答案與解析</span></label></div>
     </div>
     <div id="again" class="row" hidden><span id="agtxt"></span><button id="redo"></button></div>
     <div id="list"></div>
@@ -112,7 +112,7 @@ label.ck span{flex:1}label.ck small{color:var(--mut);font-size:13px}
   <div id="had" class="row" hidden><span id="hadt"></span><button class="new">開新考卷</button></div>
     <div class="pr"><span>抽幾題</span><label><input type="number" id="num" min="1" max="100" inputmode="numeric"> 題</label></div>
     <div class="pr"><span>來源</span><label>國考題 <input type="number" id="pn" min="0" max="100" step="5" inputmode="numeric"> %</label><label>練習題 <output id="pp"></output> %</label></div>
-    <div class="pr"><span>難易度</span><label>入門 <input type="number" id="l1" min="0" max="100" step="5" inputmode="numeric"> %</label><label>進階 <input type="number" id="l2" min="0" max="100" step="5" inputmode="numeric"> %</label><label>衝刺 <output id="l3"></output> %</label></div>
+    <div class="pr"><span>難易度</span><label>簡單 <input type="number" id="l1" min="0" max="100" step="5" inputmode="numeric"> %</label><label>適中 <input type="number" id="l2" min="0" max="100" step="5" inputmode="numeric"> %</label><label>困難 <output id="l3"></output> %</label></div>
     <p id="plan" aria-live="polite"></p>
     <div class="row"><button class="go" id="draw">隨機抽題，加入考卷</button></div></div>
   <h2 class="or">或自己一題一題挑</h2><p class="mut" id="binfo"></p><div id="blist"></div><div class="row" style="margin-top:14px"><button id="prev">上一頁</button><button id="nextp">下一頁</button></div></div>
@@ -180,7 +180,7 @@ const META={"mods": ["總論", "骨骼肌肉與皮膚", "神經與特殊感官",
 const LOG_URL="https://script.google.com/macros/s/AKfycbx0lFqCFfQM-H2As1IcLTnBn5OHiU2s2jp-sC1xnbKoAI_QzU3JUlacr1n0L9bUgmda/exec";  // 回饋與回報的收件網址（Google Apps Script，結尾是 /exec）
 let ST={version:"",hold:[],changes:[]};
 const $=i=>document.getElementById(i), esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const SUB=["解剖","生理","病理"],SRC=["國考題","練習題"],LV=["","入門","進階","衝刺"],TY=["概念題","情境題"],L="ABCD";
+const SUB=["解剖","生理","病理"],SRC=["國考題","練習題"],LV=["","簡單","適中","困難"],TY=["單選題","情境題"],L="ABCD";
 const mem={};
 const get=(k,d)=>{try{const v=localStorage.getItem("draw:"+k);return v===null?d:JSON.parse(v)}catch(e){return k in mem?mem[k]:d}};
 const put=(k,v)=>{mem[k]=v;try{localStorage.setItem("draw:"+k,JSON.stringify(v))}catch(e){}};
@@ -194,12 +194,12 @@ const qid=q=>q[1]?q[0]:q[0].replace("#"," 第 ")+" 題";
 const srcText=q=>q[1]?`練習題 ${q[0]}`:`國考 ${q[0].replace("#"," 第 ")} 題`;
 
 // ---- 篩選 ----
-const G={sub:[[0,"解剖"],[1,"生理"],[2,"病理"]],src:[[0,"國考題"],[1,"練習題"]],lv:[[1,"入門"],[2,"進階"],[3,"衝刺"]],ty:[[0,"概念題"],[1,"情境題（病理科）"]],mod:META.mods.map((m,i)=>[i,m])};
+const G={sub:[[0,"解剖"],[1,"生理"],[2,"病理"]],src:[[0,"國考題"],[1,"練習題"]],lv:[[1,"簡單"],[2,"適中"],[3,"困難"]],ty:[[0,"單選題"],[1,"情境題（病理科）"]],mod:META.mods.map((m,i)=>[i,m])};
 function chips(){for(const g in G){$("f-"+g).innerHTML=G[g].map(([v,t])=>`<button data-g="${g}" data-v="${v}" aria-pressed="${F[g].includes(v)}">${esc(t)}</button>`).join("")}}
 const base=(q,skipUnit)=>{const u=unitOf(q);
   if(F.sub.length&&!F.sub.includes(q[2]))return 0;if(F.src.length&&!F.src.includes(q[1]))return 0;
   if(F.lv.length&&!F.lv.includes(q[4]))return 0;if(F.ty.length&&!F.ty.includes(q[5]))return 0;
-  if(F.mod.length&&!F.mod.includes(u.m))return 0;if(!skipUnit&&F.unit.length&&!F.unit.includes(u.k))return 0;
+  if(F.mod.length&&!F.mod.includes(u.m))return 0;if(!skipUnit&&!F.all&&F.unit.length&&!F.unit.includes(u.k))return 0;
   if(!q[1]){const y=q[0].split("#")[0];if(F.y1&&yn(y)<yn(F.y1))return 0;if(F.y2&&yn(y)>yn(F.y2))return 0}
   if(F.kw&&!F.kw.toLowerCase().split(/\s+/).every(w=>q.t.includes(w)))return 0;
   return 1};
@@ -208,9 +208,9 @@ function units(){
   const n={};Q.forEach(q=>{if(base(q,true)){const k=unitOf(q).k;n[k]=(n[k]||0)+1}});
   let h="",last="";
   META.units.forEach((u,i)=>{if(!n[u.k]&&!F.unit.includes(u.k))return;const t=u.s+"・"+u.c;if(t!==last){h+=`<h4>${esc(t)}</h4>`;last=t}
-    h+=`<label class="ck"><input type="checkbox" data-u="${u.k}" id="u${i}" ${F.unit.includes(u.k)?"checked":""}><span>${esc(u.n)}</span><small>${n[u.k]||0} 題</small></label>`});
-  $("units").innerHTML=h||`<p class="mut">沒有符合的單元</p>`;
-  $("usum").textContent=F.unit.length?`單元：已選 ${F.unit.length} 個`:"單元：不限";
+    h+=`<label class="ck"><input type="checkbox" data-u="${u.k}" id="u${i}" ${F.all||F.unit.includes(u.k)?"checked":""}><span>${esc(u.n)}</span><small>${n[u.k]||0} 題</small></label>`});
+  $("units").innerHTML=h?`<label class="ck"><input type="checkbox" id="uall"><b>全選</b></label>`+h:`<p class="mut">沒有符合的單元</p>`;
+  usum();
 }
 function filter(keepUnits){
   hits=Q.filter(q=>base(q));put("filter",F);
@@ -244,7 +244,7 @@ function table(T,cap){
   for(let go=true;go;){go=false;const c0=cost();for(const[i,j]of cells)for(const[u,v]of cells){if(!x[i][j]||x[u][v]>=cap[u][v]||(i===u&&j===v))continue;x[i][j]--;x[u][v]++;if(cost()<c0){go=true;break}x[i][j]++;x[u][v]--}if(cost()>=c0)go=false}
   return{x,ok:false};
 }
-const text=x=>{const s=x.map(r=>r.reduce((a,b)=>a+b)),l=[0,1,2].map(j=>x[0][j]+x[1][j]);return `國考題 ${s[0]}、練習題 ${s[1]}；入門 ${l[0]}、進階 ${l[1]}、衝刺 ${l[2]}`};
+const text=x=>{const s=x.map(r=>r.reduce((a,b)=>a+b)),l=[0,1,2].map(j=>x[0][j]+x[1][j]);return `國考題 ${s[0]}、練習題 ${s[1]}；簡單 ${l[0]}、適中 ${l[1]}、困難 ${l[2]}`};
 function pools(not){const c=[[[],[],[]],[[],[],[]]];hits.forEach(q=>{if(!not.has(q[0]))c[q[1]][q[4]-1].push(q)});return c}
 function plan(){
   $("rn").textContent=hits.length.toLocaleString();
@@ -252,12 +252,12 @@ function plan(){
   $("pn").disabled=oneS;$("l1").disabled=F.lv.length>0&&!F.lv.includes(1);$("l2").disabled=F.lv.length>0&&!F.lv.includes(2);
   $("pp").textContent=100-R.nat;$("l3").textContent=over?"—":100-R.l1-R.l2;
   let t,bad=false,n=0;
-  if(over){t=`入門加進階是 ${R.l1+R.l2}%，不能超過 100%。`;bad=true}
+  if(over){t=`簡單加適中是 ${R.l1+R.l2}%，不能超過 100%。`;bad=true}
   else{const p=pools(new Set(P.map(x=>x.id))),r=table(T,p.map(a=>a.map(b=>b.length)));n=r.x.flat().reduce((a,b)=>a+b);
     const note=[oneS?`左邊已限定${SRC[F.src[0]]}`:"",F.lv.length?`左邊已限定${F.lv.slice().sort().map(v=>LV[v]).join("、")}`:""].filter(Boolean).join("，");
     if(!n){t="沒有可以抽的題目，請放寬左邊的條件。";bad=true}
     else if(r.ok)t=`會抽出 ${n} 題：${text(r.x)}。${note?`（${note}）`:""}`;
-    else{t=`題庫裡符合的題目不夠照這個比例抽${T.l[2]>T.s[0]?"（練習題沒有衝刺題）":""}，最接近的是 ${n} 題：${text(r.x)}。`;bad=true}}
+    else{t=`題庫裡符合的題目不夠照這個比例抽${T.l[2]>T.s[0]?"（練習題沒有困難題）":""}，最接近的是 ${n} 題：${text(r.x)}。`;bad=true}}
   $("plan").textContent=t;$("plan").classList.toggle("bad",bad);$("draw").disabled=!n;
 }
 function pickSet(not,x){const p=pools(not),o=[];x.forEach((r,i)=>r.forEach((v,j)=>o.push(...shuf(p[i][j]).slice(0,v))));return shuf(o).map(item)}
@@ -295,7 +295,7 @@ function render(){
   P=P.filter(x=>byId[x.id]);put("paper2",P);
   $("t1").textContent=`我的考卷（${P.length} 題）`;
   const c=[0,0,0,0],a=[0,0,0,0],s=[0,0];P.forEach(x=>{const q=byId[x.id];c[q[4]]++;s[q[1]]++;a[x.p.indexOf(q[8])]++});
-  $("stat").textContent=P.length?`國考題 ${s[0]}、練習題 ${s[1]}　｜　入門 ${c[1]}、進階 ${c[2]}、衝刺 ${c[3]}　｜　答案 A ${a[0]}、B ${a[1]}、C ${a[2]}、D ${a[3]}`:"";
+  $("stat").textContent=P.length?`國考題 ${s[0]}、練習題 ${s[1]}　｜　簡單 ${c[1]}、適中 ${c[2]}、困難 ${c[3]}　｜　答案 A ${a[0]}、B ${a[1]}、C ${a[2]}、D ${a[3]}`:"";
   const left=last?last.ids.filter(i=>P.some(x=>x.id===i)).length:0;$("again").hidden=!left;
   if(left){$("agtxt").textContent=`剛才隨機抽了 ${last.ids.length} 題。`;$("redo").textContent=`不滿意，重抽這 ${last.ids.length} 題`}
   $("list").innerHTML=P.length?P.map((x,i)=>qHTML(byId[x.id],x,i+1,`<button data-a="up" aria-label="上移" ${i?"":"disabled"}>↑</button><button data-a="down" aria-label="下移" ${i<P.length-1?"":"disabled"}>↓</button><button data-a="del">刪除</button>${RP}`)).join(""):`<p id="empty">考卷還沒有題目。請到「挑題」隨機抽題，或自己把題目加入考卷。</p>`;
@@ -327,7 +327,7 @@ $("side").addEventListener("click",e=>{const b=e.target.closest("button[data-g]"
   chips();document.querySelector(`button[data-g="${g}"][data-v="${v}"]`).focus();
   if(g!=="src"&&g!=="lv")F.unit=F.unit.filter(k=>{const u=META.units.find(x=>x.k===k);return(!F.sub.length||F.sub.includes(SUB.indexOf(u.s)))&&(!F.mod.length||F.mod.includes(u.m))});
   filter()});
-$("units").onchange=e=>{const k=e.target.dataset.u;F.unit=e.target.checked?[...F.unit,k]:F.unit.filter(x=>x!==k);$("usum").textContent=F.unit.length?`單元：已選 ${F.unit.length} 個`:"單元：不限";filter(true)};
+const ub=()=>[...$("units").querySelectorAll("[data-u]")];function usum(){const a=$("uall"),n=ub().filter(x=>x.checked).length;if(a){a.checked=F.all;a.indeterminate=!F.all&&n>0}$("usum").textContent=F.all?"單元：全選":n?`單元：已選 ${n} 個`:"單元：不限"}$("units").onchange=e=>{const b=ub();if(e.target.id==="uall")b.forEach(x=>x.checked=e.target.checked);const on=b.filter(x=>x.checked);F.all=b.length>0&&on.length===b.length;F.unit=F.all?[]:on.map(x=>x.dataset.u);usum();filter(true)};
 $("y1").onchange=e=>{F.y1=e.target.value;filter()};$("y2").onchange=e=>{F.y2=e.target.value;filter()};
 let kt;$("kw").oninput=e=>{clearTimeout(kt);kt=setTimeout(()=>{F.kw=e.target.value.trim();filter()},200)};
 $("see").onclick=()=>{tab(2);$("right").scrollIntoView({block:"start"})};
@@ -335,12 +335,12 @@ $("reset").onclick=()=>{F=blank();$("kw").value=$("y1").value=$("y2").value="";c
 $("mixq").onclick=()=>{P=shuf(P);render()};
 $("mixo").onclick=()=>{let k=0;P.forEach(x=>{if(byId[x.id][10]){k++;return}x.p=shuf(x.p)});render();say(k?`已打亂選項；${k} 題的選項或解析提到其他選項，維持原順序`:"已打亂選項")};
 $("showa").onchange=e=>{$("list").classList.toggle("ans",e.target.checked);put("showa",e.target.checked)};
-$("showsrc").onchange=e=>put("showsrc",e.target.checked);
+
 $("title").oninput=e=>put("title",e.target.value);
 // ---- 匯出 ----
 const name=()=>$("title").value.trim()||"考卷";
 $("copy").onclick=async()=>{
-  const s=$("showsrc").checked,t=name()+"\n\n"+P.map((x,i)=>{const q=byId[x.id];return `${i+1}. ${q[6]}${s?`（${srcText(q)}）`:""}\n`+opts(x).map((o,j)=>`(${L[j]}) ${o}`).join("\n")}).join("\n\n")+"\n\n答案："+P.map((x,i)=>`${i+1}.${ansOf(x)}`).join("　");
+  const t=name()+"\n\n"+P.map((x,i)=>{const q=byId[x.id];return `${i+1}. ${q[6]}\n`+opts(x).map((o,j)=>`(${L[j]}) ${o}`).join("\n")}).join("\n\n")+"\n\n答案："+P.map((x,i)=>`${i+1}.${ansOf(x)}`).join("　");
   try{await navigator.clipboard.writeText(t);say("已複製題目，最後附答案")}catch(e){say("瀏覽器不允許複製，請改用下載")}};
 let lib;const loadDocx=()=>lib=lib||new Promise((ok,no)=>{const s=document.createElement("script");s.src="docx.js";s.onload=()=>window.docx?ok(window.docx):no({code:"lib"});s.onerror=()=>{lib=null;no({code:"lib"})};document.head.append(s)});
 async function makeDocx(key){
@@ -353,7 +353,7 @@ async function makeDocx(key){
     for(let i=0;i<P.length;i+=10){const g=[...Array(10).keys()].map(j=>P[i+j]);rows.push(new D.TableRow({cantSplit:true,children:g.map((x,j)=>cell(x?String(i+j+1):"",false))}),new D.TableRow({cantSplit:true,children:g.map(x=>cell(x?ansOf(x):"",true))}))}
     out.push(new D.Table({width:{size:9630,type:D.WidthType.DXA},columnWidths:Array(10).fill(963),rows}),Pg(R(""),{spacing:{after:120}}));
   }
-  const src=key||$("showsrc").checked;
+  const src=key;
   const site=/^https:/.test(location.href)&&!window.claude?location.origin+location.pathname+"#changes":"";
   P.forEach((x,i)=>{const q=byId[x.id],o=opts(x),ind={left:460},short=o.every(t=>t.length<=9);
     out.push(Pg([R(`${i+1}. `,{bold:true}),R(q[6]),...(src?[R(`（${srcText(q)}${key?`，${LV[q[4]]}`:""}）`,{size:18,color:"666666"})]:[])],{indent:{left:460,hanging:460},keepNext:true,keepLines:true,spacing:{before:160,after:60,line:300}}));
@@ -431,7 +431,7 @@ async function load(){
   $("cl").innerHTML=ST.changes.map(x=>`<tr><td>${esc(x[0])}</td><td>${esc(x[1])}</td><td>${esc(x[2])}</td></tr>`).join("");
   const ys=[...new Set(Q.filter(q=>!q[1]).map(q=>q[0].split("#")[0]))].sort((a,b)=>yn(a)-yn(b));
   for(const[i,t]of[["y1","最早"],["y2","最新"]]){$(i).innerHTML=`<option value="">${t}</option>`+ys.map(y=>`<option>${y}</option>`).join("");$(i).value=F[i]}
-  $("kw").value=F.kw;$("title").value=get("title","基礎醫學小考");$("showsrc").checked=get("showsrc",false);$("showa").checked=get("showa",true);$("list").classList.toggle("ans",$("showa").checked);
+  $("kw").value=F.kw;$("title").value=get("title","基礎醫學小考");$("showa").checked=get("showa",true);$("list").classList.toggle("ans",$("showa").checked);
   chips();filter();
   fill();render();browse();plan();flush();
   if(gone)say(`考卷裡有 ${gone} 題因為有疑慮已下架，已自動移除`);
