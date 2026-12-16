@@ -90,7 +90,7 @@ label.ck span{flex:1}label.ck small{color:var(--mut);font-size:13px}
 #again{background:var(--soft);border-radius:8px;padding:10px 12px;margin-top:10px}
 #dlmsg{background:var(--soft);color:var(--pen);font-weight:700;border-radius:8px;padding:10px 12px}
 .q button.in{background:var(--soft);font-weight:700}
-#empty{padding:40px 10px;text-align:center}
+#fillbar{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;background:var(--soft);border-radius:8px;padding:8px 14px;margin:8px 0}#fillbar[hidden]{display:none}.new1{background:var(--main);color:var(--onmain);border-radius:99px;padding:0 10px}#empty{padding:40px 10px;text-align:center}
 #msg{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:24px;max-width:92vw;z-index:9}
 </style>
 <section id="right">
@@ -104,7 +104,7 @@ label.ck span{flex:1}label.ck small{color:var(--mut);font-size:13px}
       <div class="row"><button id="mixq">打亂題序</button><button id="mixo">打亂選項</button></div>
       <div class="row" style="gap:4px 18px"><label class="ck"><input type="checkbox" id="showa" checked><span>畫面顯示答案與解析</span></label></div>
     </div>
-    <div id="again" class="row" hidden><span id="agtxt"></span><button id="redo"></button></div>
+    <div id="fillbar" hidden><span id="filltxt"></span><button class="go" id="fillgo"></button></div><div id="again" class="row" hidden><span id="agtxt"></span><button id="redo"></button></div>
     <div id="list"></div>
   </div>
   <div class="sheet ans" id="browse">
@@ -217,7 +217,7 @@ function filter(keepUnits){
   $("hit").firstElementChild.textContent=hits.length.toLocaleString();
   if(!keepUnits)units();page=0;browse();plan();
 }
-const item=q=>({id:q[0],p:[0,1,2,3]});
+const item=q=>({id:q[0],p:[0,1,2,3]});let S=Object.assign({dr:[],del:[],ex:[]},get("fill",{}));const hasNow=()=>new Set([...P.map(x=>x.id),...S.ex]);function drop(i){const x=P.splice(i,1)[0];if(x.f!=null){S.del.push({id:x.id,f:x.f});S.ex.push(x.id)}}function unfill(n,id){const k=S.del.findIndex(d=>d.id===id);if(k>=0)S.del.splice(k,1);else S.del.splice(0,n);S.ex=S.ex.filter(v=>v!==id)}function refill(){const now=F,not=hasNow(),got=[];let near=0;for(const d of [...S.del]){const o=byId[d.id]||[0,0,0,0,2];F=S.dr[d.f]||now;const c=Q.filter(q=>!not.has(q[0])&&base(q));if(!c.length)continue;const far=q=>(q[1]===o[1]?0:10)+Math.abs(q[4]-o[4]),m=c.reduce((a,q)=>Math.min(a,far(q)),99),q=shuf(c.filter(q=>far(q)===m))[0];if(m)near++;not.add(q[0]);got.push(Object.assign(item(q),{f:d.f,n:1}));S.del.splice(S.del.indexOf(d),1)}F=now;if(got.length){P.forEach(x=>delete x.n);P.push(...got);if(last)last.ids.push(...got.map(x=>x.id))}render();say(!got.length?"符合條件的題目已經用完，沒有題目可以補":`已補 ${got.length} 題，放在最後面`+(near?`；其中 ${near} 題找不到同類型，改補最接近的`:"")+(S.del.length?`；還有 ${S.del.length} 題沒有題目可以補`:""));const e=$("list").querySelector(".new1");if(e)e.closest(".q").scrollIntoView({block:"center"})}
 // ---- 依比例隨機抽題 ----
 let R=Object.assign({n:20,nat:70,l1:40,l2:40},get("ratio",{})),last=null;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,Math.round(+v)||0));
@@ -253,7 +253,7 @@ function plan(){
   $("pp").textContent=100-R.nat;$("l3").textContent=over?"—":100-R.l1-R.l2;
   let t,bad=false,n=0;
   if(over){t=`簡單加適中是 ${R.l1+R.l2}%，不能超過 100%。`;bad=true}
-  else{const p=pools(new Set(P.map(x=>x.id))),r=table(T,p.map(a=>a.map(b=>b.length)));n=r.x.flat().reduce((a,b)=>a+b);
+  else{const p=pools(hasNow()),r=table(T,p.map(a=>a.map(b=>b.length)));n=r.x.flat().reduce((a,b)=>a+b);
     const note=[oneS?`左邊已限定${SRC[F.src[0]]}`:"",F.lv.length?`左邊已限定${F.lv.slice().sort().map(v=>LV[v]).join("、")}`:""].filter(Boolean).join("，");
     if(!n){t="沒有可以抽的題目，請放寬左邊的條件。";bad=true}
     else if(r.ok)t=`會抽出 ${n} 題：${text(r.x)}。${note?`（${note}）`:""}`;
@@ -265,14 +265,14 @@ function sync(){R={n:clamp($("num").value,1,100),nat:clamp($("pn").value,0,100),
 const fill=()=>{$("num").value=R.n;$("pn").value=R.nat;$("l1").value=R.l1;$("l2").value=R.l2};
 for(const k of["num","pn","l1","l2"]){$(k).oninput=sync;$(k).onchange=()=>{sync();fill()}}
 $("draw").onclick=()=>{
-  const has=new Set(P.map(x=>x.id)),cap=pools(has).map(a=>a.map(b=>b.length)),r=table(target(),cap),got=pickSet(has,r.x);
-  last={ids:got.map(x=>x.id),x:r.x,hits};P.push(...got);render();tab(1);$("right").scrollIntoView({block:"start"});
+  const has=hasNow(),cap=pools(has).map(a=>a.map(b=>b.length)),r=table(target(),cap),got=pickSet(has,r.x);
+  S.dr.push(JSON.parse(JSON.stringify(F)));got.forEach(x=>x.f=S.dr.length-1);unfill(got.length);last={ids:got.map(x=>x.id),x:r.x,hits,f:S.dr.length-1,n:got.length};P.push(...got);render();tab(1);$("right").scrollIntoView({block:"start"});
 };
 // 只換掉剛才抽的那一批，自己挑的題目不動；條件與比例沿用那一次
 $("redo").onclick=()=>{
   const old=new Set(last.ids),keep=P.filter(x=>!old.has(x.id)),kid=new Set(keep.map(x=>x.id)),now=hits;hits=last.hits;
   const fresh=pools(new Set([...kid,...old])),x=last.x,room=x.every((r,i)=>r.every((v,j)=>fresh[i][j].length>=v));
-  const got=pickSet(room?new Set([...kid,...old]):kid,x);hits=now;
+  const got=pickSet(room?new Set([...kid,...old]):kid,x);hits=now;got.forEach(y=>y.f=last.f);S.del=S.del.filter(d=>!old.has(d.id));
   last.ids=got.map(x=>x.id);P=[...keep,...got];render();say("已重抽 "+got.length+" 題");
 };
 // ---- 考卷 ----
@@ -280,7 +280,7 @@ const RP=`<button data-a="rep">回報這題</button>`;
 const opts=x=>{const q=byId[x.id];return x.p.map(i=>q[7][i])},ansOf=x=>L[x.p.indexOf(byId[x.id][8])];
 function qHTML(q,x,no,acts){
   const u=unitOf(q),p=x?x.p:[0,1,2,3];
-  return `<div class="q" data-id="${esc(q[0])}"><div class="meta"><b>${esc(srcText(q))}</b><span>${u.s}・${esc(u.n)}</span><span>${LV[q[4]]}</span>${q[5]?"<span>情境題</span>":""}</div>
+  return `<div class="q" data-id="${esc(q[0])}"><div class="meta"><b>${esc(srcText(q))}</b><span>${u.s}・${esc(u.n)}</span><span>${LV[q[4]]}</span>${q[5]?"<span>情境題</span>":""}${x&&x.n?`<span class="new1">新補</span>`:""}</div>
   <p class="stem">${no?no+". ":""}${esc(q[6])}</p><ol>${p.map((i,j)=>`<li class="${i===q[8]?"ok":""}">(${L[j]}) ${esc(q[7][i])}</li>`).join("")}</ol>
   <p class="ex">答案 ${L[p.indexOf(q[8])]}。${q[9]?esc(q[9]):"這題沒有附解析。"}</p><div class="row acts">${acts}</div></div>`}
 // 開新考卷：清掉現在的考卷。按第二下才會清，避免誤按
@@ -288,7 +288,7 @@ const NEW=[...document.querySelectorAll(".new")];let ntm;
 const calm=()=>{clearTimeout(ntm);NEW.forEach(b=>{b.textContent="開新考卷";b.dataset.on=""})};
 NEW.forEach(b=>b.onclick=()=>{
   if(!b.dataset.on){calm();b.dataset.on=1;b.textContent=`確定清掉這 ${P.length} 題？再按一次`;ntm=setTimeout(calm,6000);return}
-  P=[];last=null;$("title").value="基礎醫學小考";put("title",$("title").value);render();tab(2);say("已開新考卷");
+  P=[];last=null;S={dr:[],del:[],ex:[]};$("title").value="基礎醫學小考";put("title",$("title").value);render();tab(2);say("已開新考卷");
 });
 function render(){
   calm();
@@ -296,16 +296,16 @@ function render(){
   $("t1").textContent=`我的考卷（${P.length} 題）`;
   const c=[0,0,0,0],a=[0,0,0,0],s=[0,0];P.forEach(x=>{const q=byId[x.id];c[q[4]]++;s[q[1]]++;a[x.p.indexOf(q[8])]++});
   $("stat").textContent=P.length?`國考題 ${s[0]}、練習題 ${s[1]}　｜　簡單 ${c[1]}、適中 ${c[2]}、困難 ${c[3]}　｜　答案 A ${a[0]}、B ${a[1]}、C ${a[2]}、D ${a[3]}`:"";
-  const left=last?last.ids.filter(i=>P.some(x=>x.id===i)).length:0;$("again").hidden=!left;
-  if(left){$("agtxt").textContent=`剛才隨機抽了 ${last.ids.length} 題。`;$("redo").textContent=`不滿意，重抽這 ${last.ids.length} 題`}
+  const left=last?last.ids.filter(i=>P.some(x=>x.id===i)).length:0;$("again").hidden=!left;if(!P.length&&!S.del.length)S={dr:[],del:[],ex:[]};put("fill",S);const dn=S.del.length;$("fillbar").hidden=!dn;if(dn){$("filltxt").textContent=`原本 ${P.length+dn} 題，已刪掉 ${dn} 題。`;$("fillgo").textContent=`補抽 ${dn} 題`}
+  if(left){$("agtxt").textContent=`剛才隨機抽了 ${last.n} 題。`;$("redo").textContent=`不滿意，重抽這 ${last.n} 題`}
   $("list").innerHTML=P.length?P.map((x,i)=>qHTML(byId[x.id],x,i+1,`<button data-a="up" aria-label="上移" ${i?"":"disabled"}>↑</button><button data-a="down" aria-label="下移" ${i<P.length-1?"":"disabled"}>↓</button><button data-a="del">刪除</button>${RP}`)).join(""):`<p id="empty">考卷還沒有題目。請到「挑題」隨機抽題，或自己把題目加入考卷。</p>`;
-  $("had").hidden=!P.length;$("hadt").textContent=`考卷裡還有之前的 ${P.length} 題，新抽的會接在後面。`;NEW.forEach(b=>b.disabled=!P.length);
+  $("had").hidden=!P.length;$("hadt").textContent=`考卷裡還有之前的 ${P.length} 題，新抽的會接在後面。`;NEW.forEach(b=>b.disabled=!P.length&&!S.del.length);
   for(const b of ["w1","w2","copy","mixq","mixo"])$(b).disabled=!P.length;
 }
 $("list").onclick=e=>{
   const b=e.target.closest("button[data-a]");if(!b)return;const id=b.closest(".q").dataset.id,i=P.findIndex(x=>x.id===id),a=b.dataset.a;if(i<0)return;
   if(a==="rep"){openRep(id);return}
-  if(a==="del")P.splice(i,1);else{const j=a==="up"?i-1:i+1;[P[i],P[j]]=[P[j],P[i]]}
+  if(a==="del")drop(i);else{const j=a==="up"?i-1:i+1;[P[i],P[j]]=[P[j],P[i]]}
   render();
 };
 // ---- 自己挑題 ----
@@ -317,7 +317,7 @@ function browse(){
   $("prev").disabled=!page;$("nextp").disabled=page>=n-1;
 }
 $("blist").onclick=e=>{const g=e.target.closest("button[data-a=rep]");if(g){openRep(g.closest(".q").dataset.id);return}const b=e.target.closest("button[data-a=add]");if(!b)return;const id=b.closest(".q").dataset.id,i=P.findIndex(x=>x.id===id),r=b.parentNode;
-  if(i<0)P.push(item(byId[id]));else P.splice(i,1);r.innerHTML=i<0?IN:OUT;r.firstChild.focus();render();plan()};
+  if(i<0){P.push(item(byId[id]));unfill(1,id)}else drop(i);r.innerHTML=i<0?IN:OUT;r.firstChild.focus();render();plan()};
 function tab(n){$("paper").hidden=n!==1;$("browse").hidden=n!==2;$("t1").setAttribute("aria-selected",n===1);$("t2").setAttribute("aria-selected",n===2);if(n===2){browse();plan()}}
 $("t1").onclick=()=>tab(1);$("t2").onclick=()=>tab(2);
 $("prev").onclick=()=>{page--;browse();$("right").scrollIntoView()};$("nextp").onclick=()=>{page++;browse();$("right").scrollIntoView()};
@@ -332,7 +332,7 @@ $("y1").onchange=e=>{F.y1=e.target.value;filter()};$("y2").onchange=e=>{F.y2=e.t
 let kt;$("kw").oninput=e=>{clearTimeout(kt);kt=setTimeout(()=>{F.kw=e.target.value.trim();filter()},200)};
 $("see").onclick=()=>{tab(2);$("right").scrollIntoView({block:"start"})};
 $("reset").onclick=()=>{F=blank();$("kw").value=$("y1").value=$("y2").value="";chips();filter();say("條件已清除")};
-$("mixq").onclick=()=>{P=shuf(P);render()};
+$("fillgo").onclick=refill;$("mixq").onclick=()=>{P=shuf(P);render()};
 $("mixo").onclick=()=>{let k=0;P.forEach(x=>{if(byId[x.id][10]){k++;return}x.p=shuf(x.p)});render();say(k?`已打亂選項；${k} 題的選項或解析提到其他選項，維持原順序`:"已打亂選項")};
 $("showa").onchange=e=>{$("list").classList.toggle("ans",e.target.checked);put("showa",e.target.checked)};
 
