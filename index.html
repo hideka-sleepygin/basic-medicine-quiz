@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>基礎醫學抽題組卷</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="claude:search" content="給老師用的基礎醫學抽題組卷工具，收錄解剖、生理、病理的歷屆國考題與練習題。可依科目、系統、單元、來源、難易度、題型、年度與關鍵字篩選，可設定國考題與難易度比例隨機抽題，也可逐題挑進考卷，再匯出 Word 學生卷與答案卷；附題庫說明、使用回饋、題目回報與更正紀錄。畫面左邊是條件，右邊是題目清單與考卷。">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#2f6f8f,#12262f);--side:light-dark(#f4f8fa,#1b333e);--paper:light-dark(#fff,#20262a);--ink:light-dark(#1d2a30,#e8eef0);--mut:light-dark(#52656e,#a3b4bb);--line:light-dark(#d3dfe4,#3a4b53);--main:light-dark(#235b77,#8cc7e0);--onmain:light-dark(#fff,#0e2129);--soft:light-dark(#e3eff4,#2a4450);--pen:light-dark(#b8321f,#ff9a86);--on:light-dark(#fff,#e8eef0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--paper);cursor:pointer}
+button:hover{border-color:var(--main)}button:disabled{opacity:.5;cursor:default}
+button.go{background:var(--main);color:var(--onmain);border-color:var(--main);font-weight:700}
+input[type=text],input[type=number],select{min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);width:100%}
+:focus-visible{outline:3px solid var(--pen);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{color:var(--on);padding:18px max(16px,3vw) 14px;display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline}
+header h1{font-size:30px;line-height:1.15}
+main{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:20px;padding:0 max(16px,3vw) 40px;align-items:start;max-width:1400px;margin:auto}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+header nav{display:flex;gap:6px 18px;margin-inline-start:auto}header a,footer a{color:inherit;display:inline-flex;align-items:center;min-height:44px}
+#side{background:var(--side);border-radius:12px;padding:16px;display:grid;gap:14px}
+.f h3{font-size:15px;margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{padding:6px 12px;min-height:44px;border-radius:22px}
+.chips button[aria-pressed=true]{background:var(--main);color:var(--onmain);border-color:var(--main);font-weight:700}
+.two{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center}
+details.u{border:1px solid var(--line);border-radius:8px;background:var(--paper)}
+details.u>summary{padding:10px 12px;cursor:pointer;font-weight:700;min-height:44px}
+#units{max-height:320px;overflow:auto;padding:0 12px 10px}
+#units h4{margin:10px 0 2px;font-size:14px;color:var(--mut)}
+label.ck{display:flex;gap:8px;align-items:center;min-height:36px;cursor:pointer}
+label.ck input{width:20px;height:20px;flex:none;accent-color:var(--main)}
+label.ck span{flex:1}label.ck small{color:var(--mut);font-size:13px}
+@media(min-width:901px){#drawbox{position:sticky;bottom:0;box-shadow:0 -8px 16px var(--side)}}
+@media(min-width:901px){#see{display:none}}
+#drawbox{background:var(--soft);border-radius:10px;padding:14px;display:grid;gap:10px}
+#hit{font-size:18px}#hit b{font-size:34px;line-height:1.1;color:var(--pen)}
+.mut{color:var(--mut);font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+</style>
+<header><h1>基礎醫學抽題組卷</h1><p id="total">題庫載入中…</p><nav><a href="#about">網站說明</a><a href="#changes">更正紀錄</a></nav></header>
+<main>
+<section id="side" aria-label="挑題條件">
+  <div class="f"><h3>科目</h3><div class="chips" id="f-sub"></div></div>
+  <div class="f"><h3>來源</h3><div class="chips" id="f-src"></div></div>
+  <div class="f"><h3>難易度</h3><div class="chips" id="f-lv"></div></div>
+  <div class="f"><h3>題型</h3><div class="chips" id="f-ty"></div></div>
+  <div class="f"><h3>系統</h3><div class="chips" id="f-mod"></div></div>
+  <details class="u"><summary id="usum">單元：不限</summary><div id="units"></div></details>
+  <div class="f"><h3>國考年度（只影響國考題）</h3><div class="two"><select id="y1" aria-label="起始屆次"></select><span>到</span><select id="y2" aria-label="結束屆次"></select></div></div>
+  <div class="f"><h3><label for="kw">關鍵字</label></h3><input type="text" id="kw" placeholder="例如：腎絲球、brachial plexus" autocomplete="off"></div>
+  <div id="drawbox">
+    <p id="hit" aria-live="polite"><b>0</b> 題符合條件</p>
+    <div class="row"><button class="go" id="see">看這些題目</button><button id="reset">清除條件</button></div>
+  </div>
+</section>
+<style>
+#right{display:grid;gap:14px}
+.tabs{display:flex;gap:8px}.tabs button[aria-selected=true]{background:var(--main);color:var(--onmain);border-color:var(--on);font-weight:700}
+.sheet{background:var(--paper);border-radius:4px;padding:clamp(16px,3vw,40px);box-shadow:0 6px 24px #0003}
+#title{font-size:24px;font-weight:700;text-align:center;border:0;border-bottom:2px solid var(--ink);border-radius:0;background:none}
+#stat{margin:10px 0 4px;text-align:center}
+.tools{border-bottom:1px solid var(--line);padding:10px 0 14px;display:grid;gap:8px}
+.q{padding:16px 0;border-bottom:1px solid var(--line);display:grid;gap:6px}
+.q .meta{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:14px;color:var(--mut);align-items:center}
+.q .meta b{color:var(--main)}
+.q .stem{font-size:17px;font-weight:500;white-space:pre-wrap;overflow-wrap:anywhere}
+.q ol{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.q li{padding:3px 8px;border-radius:6px;overflow-wrap:anywhere}
+.ans li.ok{color:var(--pen);font-weight:700}
+.q .ex{display:none;background:var(--soft);border-radius:8px;padding:8px 12px;font-size:15px}
+.ans .q .ex{display:block}
+.q .acts button{padding:6px 12px;font-size:15px}
+#rnd{background:var(--soft);border-radius:10px;padding:16px;display:grid;gap:10px}
+#rnd h2,.or{font-size:20px}.or{margin:24px 0 4px}
+.pr{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}.pr>span{width:4em;font-weight:700}
+.pr label{display:flex;align-items:center;gap:6px}.pr input{width:76px;text-align:right}.pr output{font-weight:700;min-width:1.6em;text-align:right}
+#plan{font-weight:700}#plan.bad{color:var(--pen)}
+#again{background:var(--soft);border-radius:8px;padding:10px 12px;margin-top:10px}
+#dlmsg{background:var(--soft);color:var(--pen);font-weight:700;border-radius:8px;padding:10px 12px}
+.q button.in{background:var(--soft);font-weight:700}
+#empty{padding:40px 10px;text-align:center}
+#msg{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:24px;max-width:92vw;z-index:9}
+</style>
+<section id="right">
+  <div class="tabs" role="tablist"><button role="tab" id="t2" aria-selected="true">挑題</button><button role="tab" id="t1" aria-selected="false">我的考卷（0 題）</button></div>
+  <div class="sheet" id="paper" hidden>
+    <input type="text" id="title" aria-label="考卷名稱" value="基礎醫學小考">
+    <p id="stat" class="mut"></p>
+    <div class="tools">
+      <div class="row"><button class="go" id="w1">下載學生卷</button><button class="go" id="w2">下載答案卷</button><button id="copy">複製文字</button><button class="new">開新考卷</button></div>
+      <p id="dlmsg" role="alert" hidden></p>
+      <div class="row"><button id="mixq">打亂題序</button><button id="mixo">打亂選項</button></div>
+      <div class="row" style="gap:4px 18px"><label class="ck"><input type="checkbox" id="showa" checked><span>畫面顯示答案與解析</span></label><label class="ck"><input type="checkbox" id="showsrc"><span>學生卷印出題目來源</span></label></div>
+    </div>
+    <div id="again" class="row" hidden><span id="agtxt"></span><button id="redo"></button></div>
+    <div id="list"></div>
+  </div>
+  <div class="sheet ans" id="browse">
+  <div id="rnd"><h2>隨機抽題</h2><p class="mut">從左邊條件篩出的 <b id="rn">0</b> 題裡，依比例抽出，加入「我的考卷」。</p>
+  <div id="had" class="row" hidden><span id="hadt"></span><button class="new">開新考卷</button></div>
+    <div class="pr"><span>抽幾題</span><label><input type="number" id="num" min="1" max="100" inputmode="numeric"> 題</label></div>
+    <div class="pr"><span>來源</span><label>國考題 <input type="number" id="pn" min="0" max="100" step="5" inputmode="numeric"> %</label><label>練習題 <output id="pp"></output> %</label></div>
+    <div class="pr"><span>難易度</span><label>入門 <input type="number" id="l1" min="0" max="100" step="5" inputmode="numeric"> %</label><label>進階 <input type="number" id="l2" min="0" max="100" step="5" inputmode="numeric"> %</label><label>衝刺 <output id="l3"></output> %</label></div>
+    <p id="plan" aria-live="polite"></p>
+    <div class="row"><button class="go" id="draw">隨機抽題，加入考卷</button></div></div>
+  <h2 class="or">或自己一題一題挑</h2><p class="mut" id="binfo"></p><div id="blist"></div><div class="row" style="margin-top:14px"><button id="prev">上一頁</button><button id="nextp">下一頁</button></div></div>
+</section>
+</main>
+<div id="msg" role="status" hidden></div>
+<dialog id="fb" aria-labelledby="fbt"><form id="fbf" novalidate>
+  <h2 id="fbt">下載前，請給我們一點回饋</h2>
+  <p class="mut">不記名，約 1 分鐘。送出後就會開始下載，今天再下載不用重填。系統會一併記下這份考卷的題數，不會記錄您是誰。</p>
+  <fieldset><legend>1. 這次出題要用在哪裡？</legend><div class="seg" data-k="use"></div></fieldset>
+  <fieldset><legend>2. 題目品質如何？</legend><div class="seg" data-k="quality"></div><p class="mut">1 很差，5 很好</p></fieldset>
+  <fieldset><legend>3. 操作容易嗎？</legend><div class="seg" data-k="ease"></div><p class="mut">1 很難用，5 很容易</p></fieldset>
+  <label class="tx" for="fbx">4. 希望增加哪些題目或功能？有什麼建議？<small>寫一句話就可以</small></label><textarea id="fbx" rows="4" maxlength="1000"></textarea>
+  <p class="err" id="fbe" role="alert"></p>
+  <div class="row"><button class="go" type="submit">送出並下載</button><button type="button" data-close>取消</button></div></form></dialog>
+<dialog id="rp" aria-labelledby="rpt"><form id="rpf" novalidate>
+  <h2 id="rpt">回報這題有問題</h2><p id="rpq" class="mut"></p>
+  <fieldset><legend>哪裡有問題？</legend><div class="seg" data-k="kind"></div></fieldset>
+  <label class="tx" for="rpx">請說明<small>例如：正確答案應該是 C，依據是哪一本書</small></label><textarea id="rpx" rows="4" maxlength="1000"></textarea>
+  <label class="tx" for="rpm">Email（選填）<small>想收到處理結果再留，只用來回覆這一題</small></label><input type="text" id="rpm" inputmode="email" autocomplete="email" maxlength="120">
+  <p class="err" id="rpe" role="alert"></p>
+  <div class="row"><button class="go" type="submit">送出回報</button><button type="button" data-close>取消</button></div></form></dialog>
+<style>
+dialog{border:0;border-radius:12px;background:var(--paper);color:var(--ink);padding:clamp(16px,4vw,28px);width:min(560px,94vw);max-height:92vh;overflow:auto}
+dialog::backdrop{background:#0009}
+dialog form{display:grid;gap:14px}dialog h2{font-size:22px;line-height:1.3}
+fieldset{border:0;padding:0;margin:0}legend,.tx{font-weight:700;padding:0 0 6px}.tx{display:block;margin-bottom:-8px}.tx small{display:block;font-weight:400;font-size:14px;color:var(--mut)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}.seg button{min-width:48px}.seg button[aria-pressed=true]{background:var(--main);color:var(--onmain);border-color:var(--main);font-weight:700}
+textarea{font:inherit;color:inherit;width:100%;border:1px solid var(--line);border-radius:8px;background:var(--paper);padding:10px;resize:vertical}
+.err{color:var(--pen);font-weight:700}.err:empty{display:none}
+footer{padding:0 max(16px,3vw) 40px;max-width:1400px;margin:auto}
+footer>section{background:var(--paper);border-radius:4px;padding:clamp(16px,3vw,40px);margin-bottom:16px}
+footer h2{font-size:24px;margin-bottom:8px}footer h3{font-size:18px;margin:18px 0 4px}footer p,footer li{max-width:75ch}
+footer ul{margin:0;padding-inline-start:1.3em}footer table{border-collapse:collapse;margin:8px 0}
+footer th,footer td{border-bottom:1px solid var(--line);padding:8px 18px 8px 0;text-align:start;vertical-align:top}
+.sign{margin-top:20px;font-weight:700}
+</style>
+<footer>
+<section id="about"><h2>網站說明</h2>
+<p>這是給老師用的出題工具，可以從題庫挑題或依比例隨機抽題，組成考卷後下載 Word 學生卷和答案卷。</p>
+<h3>題庫內容</h3>
+<table><thead><tr><th>科目</th><th>國考題</th><th>練習題</th></tr></thead><tbody id="nt"></tbody></table>
+<p id="ver"></p>
+<h3>國考題</h3><ul>
+<li>出自醫事放射師國考「基礎醫學」，100 年第 1 次到 115 年第 2 次。</li>
+<li>答案以考選部公布或更正的為準。</li>
+<li>沒有收錄需要看圖、送分或多個答案，以及要接上一題作答的題目，共 48 題。</li></ul>
+<h3>練習題</h3><ul>
+<li>由 AI 依國考考點編寫，<b>不是國考題</b>，給學生時請不要標示為國考題。</li>
+<li>每題都由另一套 AI 審查或獨立作答，核對答案，有疑慮的已修改或刪除。</li>
+<li><b>老師只抽看過一部分，沒有逐題審查。</b></li>
+<li>練習題會不定期更新，更新與更正內容請看「更正紀錄」。</li></ul>
+<h3>使用前請留意</h3><ul>
+<li>難易度、單元分類和解析由 AI 協助整理，可能有誤。<span id="noex"></span></li>
+<li>正式考試前，請老師自己再看過一次題目和答案。</li>
+<li>網站含答案，請不要傳給學生。</li>
+<li>發現題目有誤，請按該題下方的「回報這題」。考完才發現也可以用答案卷上的題號搜尋，再回報。答案可能有錯的題目會先下架，確認後再更正。</li></ul>
+<p class="sign">製作：中山醫學大學醫學影像暨放射科學系 周英香</p></section>
+<section id="changes"><h2>更正紀錄</h2><p id="hold"></p>
+<table class="stack"><thead><tr><th>日期</th><th>題號</th><th>內容</th></tr></thead><tbody id="cl"></tbody></table></section>
+</footer>
+<script>
+{
+const META={"mods": ["總論", "骨骼肌肉與皮膚", "神經與特殊感官", "心臟血管", "血液、淋巴與免疫", "呼吸", "消化", "泌尿", "內分泌與代謝", "生殖"], "units": [{"k": "anat/intro/map", "s": "解剖", "m": 0, "c": "緒論", "n": "身體的地圖語言"}, {"k": "anat/cell/cell", "s": "解剖", "m": 0, "c": "細胞與組織", "n": "細胞與胞器"}, {"k": "anat/cell/epi", "s": "解剖", "m": 0, "c": "細胞與組織", "n": "上皮組織"}, {"k": "anat/cell/tissue", "s": "解剖", "m": 0, "c": "細胞與組織", "n": "結締、肌肉與神經組織"}, {"k": "anat/skin/skin", "s": "解剖", "m": 1, "c": "皮膚", "n": "皮膚與附屬器"}, {"k": "anat/bone/basic", "s": "解剖", "m": 1, "c": "骨骼與關節", "n": "骨與關節總論"}, {"k": "anat/bone/skull", "s": "解剖", "m": 1, "c": "骨骼與關節", "n": "顱骨"}, {"k": "anat/bone/spine", "s": "解剖", "m": 1, "c": "骨骼與關節", "n": "脊柱與胸廓"}, {"k": "anat/bone/upper", "s": "解剖", "m": 1, "c": "骨骼與關節", "n": "上肢骨與關節"}, {"k": "anat/bone/lower", "s": "解剖", "m": 1, "c": "骨骼與關節", "n": "下肢骨與關節"}, {"k": "anat/anatomy/head", "s": "解剖", "m": 1, "c": "肌肉", "n": "頭頸部"}, {"k": "anat/anatomy/trunk", "s": "解剖", "m": 1, "c": "肌肉", "n": "軀幹"}, {"k": "anat/anatomy/shoulder", "s": "解剖", "m": 1, "c": "肌肉", "n": "肩與上臂"}, {"k": "anat/anatomy/forearm", "s": "解剖", "m": 1, "c": "肌肉", "n": "前臂與手"}, {"k": "anat/anatomy/thigh", "s": "解剖", "m": 1, "c": "肌肉", "n": "臀部與大腿"}, {"k": "anat/anatomy/leg", "s": "解剖", "m": 1, "c": "肌肉", "n": "小腿與足"}, {"k": "anat/nerve/tissue", "s": "解剖", "m": 2, "c": "神經系統", "n": "神經元與膠細胞"}, {"k": "anat/nerve/cerebrum", "s": "解剖", "m": 2, "c": "神經系統", "n": "大腦"}, {"k": "anat/nerve/brainstem", "s": "解剖", "m": 2, "c": "神經系統", "n": "間腦、腦幹與小腦"}, {"k": "anat/nerve/csf", "s": "解剖", "m": 2, "c": "神經系統", "n": "腦膜、腦室與腦脊髓液"}, {"k": "anat/nerve/cord", "s": "解剖", "m": 2, "c": "神經系統", "n": "脊髓與傳導路徑"}, {"k": "anat/nerve/cranial", "s": "解剖", "m": 2, "c": "神經系統", "n": "十二對腦神經"}, {"k": "anat/nerve/spinal", "s": "解剖", "m": 2, "c": "神經系統", "n": "脊神經與神經叢"}, {"k": "anat/nerve/auto", "s": "解剖", "m": 2, "c": "神經系統", "n": "自主神經系統"}, {"k": "anat/sense/general", "s": "解剖", "m": 2, "c": "感覺", "n": "一般感覺"}, {"k": "anat/sense/eye", "s": "解剖", "m": 2, "c": "感覺", "n": "視覺"}, {"k": "anat/sense/ear", "s": "解剖", "m": 2, "c": "感覺", "n": "聽覺與平衡覺"}, {"k": "anat/sense/chem", "s": "解剖", "m": 2, "c": "感覺", "n": "嗅覺與味覺"}, {"k": "anat/cv/vessel", "s": "解剖", "m": 3, "c": "心血管", "n": "血管的構造"}, {"k": "anat/cv/wall", "s": "解剖", "m": 3, "c": "心血管", "n": "心包膜與心臟壁"}, {"k": "anat/cv/chamber", "s": "解剖", "m": 3, "c": "心血管", "n": "腔室與瓣膜"}, {"k": "anat/cv/flow", "s": "解剖", "m": 3, "c": "心血管", "n": "血流路徑與胎兒循環"}, {"k": "anat/cv/coronary", "s": "解剖", "m": 3, "c": "心血管", "n": "冠狀循環與傳導"}, {"k": "anat/cv/upper", "s": "解剖", "m": 3, "c": "心血管", "n": "主動脈、胸部與上肢"}, {"k": "anat/cv/head", "s": "解剖", "m": 3, "c": "心血管", "n": "頭頸與腦的血管"}, {"k": "anat/cv/abd", "s": "解剖", "m": 3, "c": "心血管", "n": "腹部血管與門脈"}, {"k": "anat/cv/pelvleg", "s": "解剖", "m": 3, "c": "心血管", "n": "骨盆與下肢血管"}, {"k": "anat/cv/blood", "s": "解剖", "m": 4, "c": "血液", "n": "血液"}, {"k": "anat/lymph/lvessel", "s": "解剖", "m": 4, "c": "淋巴與免疫器官", "n": "淋巴管與引流"}, {"k": "anat/lymph/organ", "s": "解剖", "m": 4, "c": "淋巴與免疫器官", "n": "淋巴器官與免疫細胞"}, {"k": "anat/resp/airway", "s": "解剖", "m": 5, "c": "呼吸", "n": "鼻、咽、喉與氣管"}, {"k": "anat/resp/lung", "s": "解剖", "m": 5, "c": "呼吸", "n": "肺、胸膜與呼吸肌"}, {"k": "anat/gi/upper", "s": "解剖", "m": 6, "c": "消化", "n": "口腔、食道與胃"}, {"k": "anat/gi/gut", "s": "解剖", "m": 6, "c": "消化", "n": "腸道與管壁"}, {"k": "anat/gi/liver", "s": "解剖", "m": 6, "c": "消化", "n": "肝、膽、胰與腹膜"}, {"k": "anat/uro/kidney", "s": "解剖", "m": 7, "c": "泌尿", "n": "腎臟與泌尿道"}, {"k": "anat/uro/nephron", "s": "解剖", "m": 7, "c": "泌尿", "n": "腎元與近腎絲球器"}, {"k": "anat/endo/pit", "s": "解剖", "m": 8, "c": "內分泌器官", "n": "下視丘、腦下垂體與松果體"}, {"k": "anat/endo/gland", "s": "解剖", "m": 8, "c": "內分泌器官", "n": "甲狀腺、腎上腺與胰島"}, {"k": "anat/repro/male", "s": "解剖", "m": 9, "c": "生殖與胚胎", "n": "男性生殖"}, {"k": "anat/repro/female", "s": "解剖", "m": 9, "c": "生殖與胚胎", "n": "女性生殖"}, {"k": "anat/repro/embryo", "s": "解剖", "m": 9, "c": "生殖與胚胎", "n": "受精、胎盤與性別分化"}, {"k": "phys/ch1/homeo", "s": "生理", "m": 0, "c": "身體功能與恆定", "n": "恆定與回饋控制"}, {"k": "phys/ch1/tissue", "s": "生理", "m": 0, "c": "身體功能與恆定", "n": "主要組織與器官系統"}, {"k": "phys/ch3/org", "s": "生理", "m": 0, "c": "細胞構造與基因調控", "n": "細胞膜與胞器"}, {"k": "phys/ch3/gene", "s": "生理", "m": 0, "c": "細胞構造與基因調控", "n": "基因表現與蛋白質合成"}, {"k": "phys/ch6/fluid", "s": "生理", "m": 0, "c": "細胞與外界的交互作用", "n": "體液、擴散與滲透"}, {"k": "phys/ch6/carrier", "s": "生理", "m": 0, "c": "細胞與外界的交互作用", "n": "載體運輸與大量運輸"}, {"k": "phys/ch6/mp", "s": "生理", "m": 0, "c": "細胞與外界的交互作用", "n": "膜電位"}, {"k": "phys/ch6/signal", "s": "生理", "m": 0, "c": "細胞與外界的交互作用", "n": "細胞間的訊息傳遞"}, {"k": "phys/ch12/struct", "s": "生理", "m": 1, "c": "肌肉", "n": "肌肉組織與肌節"}, {"k": "phys/ch12/ec", "s": "生理", "m": 1, "c": "肌肉", "n": "神經肌肉接合與興奮收縮偶聯"}, {"k": "phys/ch12/energy", "s": "生理", "m": 1, "c": "肌肉", "n": "肌纖維類型與能量"}, {"k": "phys/ch12/smooth", "s": "生理", "m": 1, "c": "肌肉", "n": "平滑肌與心肌"}, {"k": "phys/ch12/reflex", "s": "生理", "m": 1, "c": "肌肉", "n": "骨骼肌的神經控制與反射"}, {"k": "phys/ch7/cell", "s": "生理", "m": 2, "c": "神經元與突觸", "n": "神經元與神經膠細胞"}, {"k": "phys/ch7/ap", "s": "生理", "m": 2, "c": "神經元與突觸", "n": "靜止膜電位與動作電位"}, {"k": "phys/ch7/syn", "s": "生理", "m": 2, "c": "神經元與突觸", "n": "突觸與神經傳導物質"}, {"k": "phys/ch8/cortex", "s": "生理", "m": 2, "c": "中樞神經系統", "n": "大腦皮質、語言與記憶"}, {"k": "phys/ch8/sub", "s": "生理", "m": 2, "c": "中樞神經系統", "n": "基底核、小腦、下視丘與腦幹"}, {"k": "phys/ch8/sleep", "s": "生理", "m": 2, "c": "中樞神經系統", "n": "睡眠、腦波與意識"}, {"k": "phys/ch8/tract", "s": "生理", "m": 2, "c": "中樞神經系統", "n": "脊髓與傳導路徑"}, {"k": "phys/ch9/ans", "s": "生理", "m": 2, "c": "自主神經系統", "n": "自主神經的構造與受器"}, {"k": "phys/ch9/eff", "s": "生理", "m": 2, "c": "自主神經系統", "n": "交感與副交感的效應"}, {"k": "phys/ch10/recep", "s": "生理", "m": 2, "c": "感覺生理", "n": "感覺受器、疼痛與化學感覺"}, {"k": "phys/ch10/ear", "s": "生理", "m": 2, "c": "感覺生理", "n": "聽覺與平衡"}, {"k": "phys/ch10/eye", "s": "生理", "m": 2, "c": "感覺生理", "n": "視覺"}, {"k": "phys/ch13/cycle", "s": "生理", "m": 3, "c": "血液、心臟與循環：心臟與循環", "n": "循環路徑與心動週期"}, {"k": "phys/ch13/elec", "s": "生理", "m": 3, "c": "血液、心臟與循環：心臟與循環", "n": "心臟電生理與心電圖"}, {"k": "phys/ch14/co", "s": "生理", "m": 3, "c": "心輸出量、血流與血壓", "n": "心輸出量與靜脈回流"}, {"k": "phys/ch14/flow", "s": "生理", "m": 3, "c": "心輸出量、血流與血壓", "n": "血流動力學與局部血流"}, {"k": "phys/ch14/cap", "s": "生理", "m": 3, "c": "心輸出量、血流與血壓", "n": "微血管交換與水腫"}, {"k": "phys/ch14/bp", "s": "生理", "m": 3, "c": "心輸出量、血流與血壓", "n": "血壓調節與循環異常"}, {"k": "phys/ch13b/blood", "s": "生理", "m": 4, "c": "血液、心臟與循環：血液", "n": "血液組成與造血"}, {"k": "phys/ch13b/clot", "s": "生理", "m": 4, "c": "血液、心臟與循環：血液", "n": "止血、凝血與血型"}, {"k": "phys/ch15/innate", "s": "生理", "m": 4, "c": "免疫系統", "n": "先天免疫"}, {"k": "phys/ch15/adapt", "s": "生理", "m": 4, "c": "免疫系統", "n": "後天免疫"}, {"k": "phys/ch15/clin", "s": "生理", "m": 4, "c": "免疫系統", "n": "免疫與疾病"}, {"k": "phys/ch16/mech", "s": "生理", "m": 5, "c": "呼吸生理", "n": "呼吸力學"}, {"k": "phys/ch16/vol", "s": "生理", "m": 5, "c": "呼吸生理", "n": "肺容積與通氣"}, {"k": "phys/ch16/gas", "s": "生理", "m": 5, "c": "呼吸生理", "n": "氣體交換與運輸"}, {"k": "phys/ch16/ctrl", "s": "生理", "m": 5, "c": "呼吸生理", "n": "呼吸調控與酸鹼"}, {"k": "phys/ch18/motil", "s": "生理", "m": 6, "c": "消化系統", "n": "消化道構造與運動"}, {"k": "phys/ch18/stom", "s": "生理", "m": 6, "c": "消化系統", "n": "胃與胃酸分泌"}, {"k": "phys/ch18/liver", "s": "生理", "m": 6, "c": "消化系統", "n": "胰臟、肝臟與膽汁"}, {"k": "phys/ch18/absorb", "s": "生理", "m": 6, "c": "消化系統", "n": "小腸、大腸的消化與吸收"}, {"k": "phys/ch17/glom", "s": "生理", "m": 7, "c": "泌尿生理", "n": "腎元與腎絲球過濾"}, {"k": "phys/ch17/tub", "s": "生理", "m": 7, "c": "泌尿生理", "n": "再吸收與尿液濃縮"}, {"k": "phys/ch17/clr", "s": "生理", "m": 7, "c": "泌尿生理", "n": "腎廓清率"}, {"k": "phys/ch17/reg", "s": "生理", "m": 7, "c": "泌尿生理", "n": "腎素、電解質、酸鹼與腎衰竭"}, {"k": "phys/ch11/mech", "s": "生理", "m": 8, "c": "內分泌腺", "n": "激素的種類與調控"}, {"k": "phys/ch11/pit", "s": "生理", "m": 8, "c": "內分泌腺", "n": "下視丘與腦下垂體"}, {"k": "phys/ch11/adr", "s": "生理", "m": 8, "c": "內分泌腺", "n": "腎上腺"}, {"k": "phys/ch11/thy", "s": "生理", "m": 8, "c": "內分泌腺", "n": "甲狀腺與松果體"}, {"k": "phys/ch19/met", "s": "生理", "m": 8, "c": "代謝調節", "n": "能量代謝與胰島"}, {"k": "phys/ch19/ins", "s": "生理", "m": 8, "c": "代謝調節", "n": "胰島素、升糖素與糖尿病"}, {"k": "phys/ch19/grow", "s": "生理", "m": 8, "c": "代謝調節", "n": "反調節激素與生長"}, {"k": "phys/ch19/ca", "s": "生理", "m": 8, "c": "代謝調節", "n": "鈣與磷的調節"}, {"k": "phys/ch19/rate", "s": "生理", "m": 8, "c": "代謝調節", "n": "代謝率與養分的去向"}, {"k": "phys/ch20/male", "s": "生理", "m": 9, "c": "生殖", "n": "男性生殖生理"}, {"k": "phys/ch20/diff", "s": "生理", "m": 9, "c": "生殖", "n": "性別分化與青春期"}, {"k": "phys/ch20/female", "s": "生理", "m": 9, "c": "生殖", "n": "卵巢與月經週期"}, {"k": "phys/ch20/preg", "s": "生理", "m": 9, "c": "生殖", "n": "受精、懷孕與分娩"}, {"k": "path/p1/adapt", "s": "病理", "m": 0, "c": "細胞損傷、細胞死亡與適應", "n": "細胞適應"}, {"k": "path/p1/injury", "s": "病理", "m": 0, "c": "細胞損傷、細胞死亡與適應", "n": "細胞損傷與死亡"}, {"k": "path/p2/acute", "s": "病理", "m": 0, "c": "發炎與修復", "n": "急性發炎"}, {"k": "path/p2/repair", "s": "病理", "m": 0, "c": "發炎與修復", "n": "慢性發炎與組織修復"}, {"k": "path/p4/mendel", "s": "病理", "m": 0, "c": "遺傳與小兒疾病", "n": "單基因遺傳"}, {"k": "path/p4/chrom", "s": "病理", "m": 0, "c": "遺傳與小兒疾病", "n": "染色體異常、多基因與先天疾病"}, {"k": "path/p6/name", "s": "病理", "m": 0, "c": "腫瘤", "n": "腫瘤的命名與良惡性"}, {"k": "path/p6/stage", "s": "病理", "m": 0, "c": "腫瘤", "n": "分級、分期與轉移"}, {"k": "path/p6/carc", "s": "病理", "m": 0, "c": "腫瘤", "n": "致癌機轉與致癌因子"}, {"k": "path/p6/clin", "s": "病理", "m": 0, "c": "腫瘤", "n": "臨床表現、腫瘤標記與免疫"}, {"k": "path/p7/env", "s": "病理", "m": 0, "c": "環境與營養疾病", "n": "菸、酒與化學物質"}, {"k": "path/p7/rad", "s": "病理", "m": 0, "c": "環境與營養疾病", "n": "放射線傷害與營養疾病"}, {"k": "path/p19/bone", "s": "病理", "m": 1, "c": "骨、關節與軟組織腫瘤", "n": "骨骼疾病與骨腫瘤"}, {"k": "path/p20m/muscle", "s": "病理", "m": 1, "c": "周邊神經與肌肉：肌肉", "n": "肌肉失養症與代謝性肌病"}, {"k": "path/p22/skin", "s": "病理", "m": 1, "c": "皮膚", "n": "皮膚感染與皮膚癌"}, {"k": "path/p20n/upper", "s": "病理", "m": 2, "c": "周邊神經與肌肉：周邊神經", "n": "上肢周邊神經損傷"}, {"k": "path/p20n/lower", "s": "病理", "m": 2, "c": "周邊神經與肌肉：周邊神經", "n": "下肢周邊神經損傷"}, {"k": "path/p20n/struct", "s": "病理", "m": 2, "c": "周邊神經與肌肉：周邊神經", "n": "神經構造、神經叢與腦神經損傷"}, {"k": "path/p20n/pn", "s": "病理", "m": 2, "c": "周邊神經與肌肉：周邊神經", "n": "周邊神經與重症肌無力"}, {"k": "path/p21/trauma", "s": "病理", "m": 2, "c": "中樞神經系統", "n": "腦疝、缺氧與頭部外傷"}, {"k": "path/p21/cvd", "s": "病理", "m": 2, "c": "中樞神經系統", "n": "腦血管疾病"}, {"k": "path/p21/mal", "s": "病理", "m": 2, "c": "中樞神經系統", "n": "畸形、感染與脫髓鞘疾病"}, {"k": "path/p21/deg", "s": "病理", "m": 2, "c": "中樞神經系統", "n": "神經退化疾病"}, {"k": "path/p21/tumor", "s": "病理", "m": 2, "c": "中樞神經系統", "n": "腦瘤與兒童神經腫瘤"}, {"k": "path/p3/edema", "s": "病理", "m": 3, "c": "血流動力異常、血栓栓塞與休克", "n": "水腫、血栓與栓塞"}, {"k": "path/p3/shock", "s": "病理", "m": 3, "c": "血流動力異常、血栓栓塞與休克", "n": "梗塞與休克"}, {"k": "path/p8/art", "s": "病理", "m": 3, "c": "血管", "n": "動脈硬化、高血壓與動脈瘤"}, {"k": "path/p8/vasc", "s": "病理", "m": 3, "c": "血管", "n": "血管炎與血管腫瘤"}, {"k": "path/p9/hf", "s": "病理", "m": 3, "c": "心臟", "n": "心衰竭、缺血性與先天性心臟病"}, {"k": "path/p9/valve", "s": "病理", "m": 3, "c": "心臟", "n": "瓣膜、心內膜、心肌與心臟腫瘤"}, {"k": "path/p5/hyper", "s": "病理", "m": 4, "c": "免疫系統疾病", "n": "四型過敏反應與輸血反應"}, {"k": "path/p5/auto", "s": "病理", "m": 4, "c": "免疫系統疾病", "n": "自體免疫、IgG4 相關疾病與移植"}, {"k": "path/p5/def", "s": "病理", "m": 4, "c": "免疫系統疾病", "n": "免疫缺乏與類澱粉沉積"}, {"k": "path/p10/rbc", "s": "病理", "m": 4, "c": "造血與淋巴系統", "n": "貧血與紅血球疾病"}, {"k": "path/p10/wbc", "s": "病理", "m": 4, "c": "造血與淋巴系統", "n": "淋巴結、白血病與淋巴瘤"}, {"k": "path/p11/acute", "s": "病理", "m": 5, "c": "肺", "n": "膨脹不全、肺水腫、ARDS 與肺血管"}, {"k": "path/p11/obs", "s": "病理", "m": 5, "c": "肺", "n": "阻塞性肺病"}, {"k": "path/p11/ild", "s": "病理", "m": 5, "c": "肺", "n": "塵肺症與間質性肺病"}, {"k": "path/p11/inf", "s": "病理", "m": 5, "c": "肺", "n": "肺部感染與結核"}, {"k": "path/p11/tumor", "s": "病理", "m": 5, "c": "肺", "n": "肺癌、上呼吸道腫瘤與肋膜"}, {"k": "path/p13/oral", "s": "病理", "m": 6, "c": "口腔與胃腸道", "n": "口腔與唾液腺"}, {"k": "path/p13/eso", "s": "病理", "m": 6, "c": "口腔與胃腸道", "n": "食道"}, {"k": "path/p13/sto", "s": "病理", "m": 6, "c": "口腔與胃腸道", "n": "胃"}, {"k": "path/p13/int", "s": "病理", "m": 6, "c": "口腔與胃腸道", "n": "腸道疾病"}, {"k": "path/p13/crc", "s": "病理", "m": 6, "c": "口腔與胃腸道", "n": "大腸息肉與大腸癌"}, {"k": "path/p14/liver", "s": "病理", "m": 6, "c": "肝臟與膽囊", "n": "肝功能、黃疸、肝硬化與循環障礙"}, {"k": "path/p14/hep", "s": "病理", "m": 6, "c": "肝臟與膽囊", "n": "肝炎與膽汁淤積性肝病"}, {"k": "path/p14/meta", "s": "病理", "m": 6, "c": "肝臟與膽囊", "n": "脂肪肝與代謝性肝病"}, {"k": "path/p14/tumor", "s": "病理", "m": 6, "c": "肝臟與膽囊", "n": "肝臟腫瘤"}, {"k": "path/p15/gb", "s": "病理", "m": 6, "c": "胰臟與膽道", "n": "膽結石、膽囊炎與膽管炎"}, {"k": "path/p15/pan", "s": "病理", "m": 6, "c": "胰臟與膽道", "n": "胰臟炎與胰臟癌"}, {"k": "path/p12/kidney", "s": "病理", "m": 7, "c": "腎臟與集尿系統", "n": "腎臟疾病"}, {"k": "path/p16u/bladder", "s": "病理", "m": 7, "c": "男性生殖系統與下泌尿道：下泌尿道", "n": "膀胱發炎與膀胱癌"}, {"k": "path/p18/pit", "s": "病理", "m": 8, "c": "內分泌系統", "n": "腦下垂體"}, {"k": "path/p18/thy", "s": "病理", "m": 8, "c": "內分泌系統", "n": "甲狀腺"}, {"k": "path/p18/para", "s": "病理", "m": 8, "c": "內分泌系統", "n": "副甲狀腺與 MEN"}, {"k": "path/p18/adr", "s": "病理", "m": 8, "c": "內分泌系統", "n": "腎上腺與胰島"}, {"k": "path/p16m/male", "s": "病理", "m": 9, "c": "男性生殖系統與下泌尿道：男性生殖", "n": "睪丸與前列腺"}, {"k": "path/p17/cervix", "s": "病理", "m": 9, "c": "女性生殖系統與乳房", "n": "生殖道感染、外陰與子宮頸"}, {"k": "path/p17/uterus", "s": "病理", "m": 9, "c": "女性生殖系統與乳房", "n": "子宮體、卵巢與妊娠"}, {"k": "path/p17/breast", "s": "病理", "m": 9, "c": "女性生殖系統與乳房", "n": "乳房"}]};
+const LOG_URL="";  // 回饋與回報的收件網址（Google Apps Script，結尾是 /exec）
+let ST={version:"",hold:[],changes:[]};
+const $=i=>document.getElementById(i), esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const SUB=["解剖","生理","病理"],SRC=["國考題","練習題"],LV=["","入門","進階","衝刺"],TY=["概念題","情境題"],L="ABCD";
+const mem={};
+const get=(k,d)=>{try{const v=localStorage.getItem("draw:"+k);return v===null?d:JSON.parse(v)}catch(e){return k in mem?mem[k]:d}};
+const put=(k,v)=>{mem[k]=v;try{localStorage.setItem("draw:"+k,JSON.stringify(v))}catch(e){}};
+let Q=[],byId={},hits=[],page=0;
+const blank=()=>({sub:[],src:[],lv:[],ty:[],mod:[],unit:[],y1:"",y2:"",kw:""});
+let F=Object.assign(blank(),get("filter",{})), P=get("paper2",[]);
+const unitOf=q=>META.units[q[3]];
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+let tm;const say=t=>{const m=$("msg");m.textContent=t;m.hidden=false;clearTimeout(tm);tm=setTimeout(()=>m.hidden=true,3500)};
+const qid=q=>q[1]?q[0]:q[0].replace("#"," 第 ")+" 題";
+const srcText=q=>q[1]?`練習題 ${q[0]}`:`國考 ${q[0].replace("#"," 第 ")} 題`;
+
+// ---- 篩選 ----
+const G={sub:[[0,"解剖"],[1,"生理"],[2,"病理"]],src:[[0,"國考題"],[1,"練習題"]],lv:[[1,"入門"],[2,"進階"],[3,"衝刺"]],ty:[[0,"概念題"],[1,"情境題（病理科）"]],mod:META.mods.map((m,i)=>[i,m])};
+function chips(){for(const g in G){$("f-"+g).innerHTML=G[g].map(([v,t])=>`<button data-g="${g}" data-v="${v}" aria-pressed="${F[g].includes(v)}">${esc(t)}</button>`).join("")}}
+const base=(q,skipUnit)=>{const u=unitOf(q);
+  if(F.sub.length&&!F.sub.includes(q[2]))return 0;if(F.src.length&&!F.src.includes(q[1]))return 0;
+  if(F.lv.length&&!F.lv.includes(q[4]))return 0;if(F.ty.length&&!F.ty.includes(q[5]))return 0;
+  if(F.mod.length&&!F.mod.includes(u.m))return 0;if(!skipUnit&&F.unit.length&&!F.unit.includes(u.k))return 0;
+  if(!q[1]){const y=q[0].split("#")[0];if(F.y1&&yn(y)<yn(F.y1))return 0;if(F.y2&&yn(y)>yn(F.y2))return 0}
+  if(F.kw&&!F.kw.toLowerCase().split(/\s+/).every(w=>q.t.includes(w)))return 0;
+  return 1};
+const yn=y=>{const[a,b]=y.split("-");return a*10+ +b};
+function units(){
+  const n={};Q.forEach(q=>{if(base(q,true)){const k=unitOf(q).k;n[k]=(n[k]||0)+1}});
+  let h="",last="";
+  META.units.forEach((u,i)=>{if(!n[u.k]&&!F.unit.includes(u.k))return;const t=u.s+"・"+u.c;if(t!==last){h+=`<h4>${esc(t)}</h4>`;last=t}
+    h+=`<label class="ck"><input type="checkbox" data-u="${u.k}" id="u${i}" ${F.unit.includes(u.k)?"checked":""}><span>${esc(u.n)}</span><small>${n[u.k]||0} 題</small></label>`});
+  $("units").innerHTML=h||`<p class="mut">沒有符合的單元</p>`;
+  $("usum").textContent=F.unit.length?`單元：已選 ${F.unit.length} 個`:"單元：不限";
+}
+function filter(keepUnits){
+  hits=Q.filter(q=>base(q));put("filter",F);
+  $("hit").firstElementChild.textContent=hits.length.toLocaleString();
+  if(!keepUnits)units();page=0;browse();plan();
+}
+const item=q=>({id:q[0],p:[0,1,2,3]});
+// ---- 依比例隨機抽題 ----
+let R=Object.assign({n:20,nat:70,l1:40,l2:40},get("ratio",{})),last=null;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,Math.round(+v)||0));
+// 依百分比分配題數，總和一定等於 n
+function split(n,ps){const s=ps.reduce((a,b)=>a+b,0)||1,e=ps.map(p=>n*p/s),o=e.map(Math.floor);let k=n-o.reduce((a,b)=>a+b,0);
+  e.map((x,i)=>[x-o[i],i]).sort((a,b)=>b[0]-a[0]).forEach(([,i])=>{if(k>0){o[i]++;k--}});return o}
+function target(){
+  let s=[R.nat,100-R.nat],l=[R.l1,R.l2,100-R.l1-R.l2];
+  if(F.src.length===1)s=F.src[0]?[0,100]:[100,0];
+  if(F.lv.length){l=l.map((p,i)=>F.lv.includes(i+1)?p:0);if(!l.some(p=>p))l=l.map((p,i)=>F.lv.includes(i+1)?1:0)}
+  return{s:split(R.n,s),l:split(R.n,l)};
+}
+// 決定「來源×難易度」六格各抽幾題；題庫不夠時取最接近的組合
+function table(T,cap){
+  const want=Math.min(R.n,cap.flat().reduce((a,b)=>a+b,0)),tot=cap.flat().reduce((a,b)=>a+b,0)||1;let best=null,bs=1e9;
+  for(let a=0;a<=Math.min(T.s[0],T.l[0]);a++)for(let b=0;b<=Math.min(T.s[0]-a,T.l[1]);b++){
+    const c=T.s[0]-a-b,x=[[a,b,c],[T.l[0]-a,T.l[1]-b,T.l[2]-c]];
+    if(x.some((r,i)=>r.some((v,j)=>v<0||v>cap[i][j])))continue;
+    const z=x.reduce((q,r,i)=>q+r.reduce((w,v,j)=>w+(v-T.s[i]*T.l[j]/R.n)**2,0),0);if(z<bs){bs=z;best=x}}
+  if(best)return{x:best,ok:true};
+  const x=[[0,0,0],[0,0,0]],cost=()=>[0,1].reduce((q,i)=>q+Math.abs(x[i].reduce((a,b)=>a+b)-T.s[i]),0)+[0,1,2].reduce((q,j)=>q+Math.abs(x[0][j]+x[1][j]-T.l[j]),0);
+  const cells=[0,1].flatMap(i=>[0,1,2].map(j=>[i,j]));
+  for(let k=0;k<want;k++){let m=1e9,p=null;for(const[i,j]of cells){if(x[i][j]>=cap[i][j])continue;x[i][j]++;const c=cost()-cap[i][j]/tot/10;x[i][j]--;if(c<m){m=c;p=[i,j]}}x[p[0]][p[1]]++}
+  for(let go=true;go;){go=false;const c0=cost();for(const[i,j]of cells)for(const[u,v]of cells){if(!x[i][j]||x[u][v]>=cap[u][v]||(i===u&&j===v))continue;x[i][j]--;x[u][v]++;if(cost()<c0){go=true;break}x[i][j]++;x[u][v]--}if(cost()>=c0)go=false}
+  return{x,ok:false};
+}
+const text=x=>{const s=x.map(r=>r.reduce((a,b)=>a+b)),l=[0,1,2].map(j=>x[0][j]+x[1][j]);return `國考題 ${s[0]}、練習題 ${s[1]}；入門 ${l[0]}、進階 ${l[1]}、衝刺 ${l[2]}`};
+function pools(not){const c=[[[],[],[]],[[],[],[]]];hits.forEach(q=>{if(!not.has(q[0]))c[q[1]][q[4]-1].push(q)});return c}
+function plan(){
+  $("rn").textContent=hits.length.toLocaleString();
+  const over=R.l1+R.l2>100,oneS=F.src.length===1,T=over?null:target();
+  $("pn").disabled=oneS;$("l1").disabled=F.lv.length>0&&!F.lv.includes(1);$("l2").disabled=F.lv.length>0&&!F.lv.includes(2);
+  $("pp").textContent=100-R.nat;$("l3").textContent=over?"—":100-R.l1-R.l2;
+  let t,bad=false,n=0;
+  if(over){t=`入門加進階是 ${R.l1+R.l2}%，不能超過 100%。`;bad=true}
+  else{const p=pools(new Set(P.map(x=>x.id))),r=table(T,p.map(a=>a.map(b=>b.length)));n=r.x.flat().reduce((a,b)=>a+b);
+    const note=[oneS?`左邊已限定${SRC[F.src[0]]}`:"",F.lv.length?`左邊已限定${F.lv.slice().sort().map(v=>LV[v]).join("、")}`:""].filter(Boolean).join("，");
+    if(!n){t="沒有可以抽的題目，請放寬左邊的條件。";bad=true}
+    else if(r.ok)t=`會抽出 ${n} 題：${text(r.x)}。${note?`（${note}）`:""}`;
+    else{t=`題庫裡符合的題目不夠照這個比例抽${T.l[2]>T.s[0]?"（練習題沒有衝刺題）":""}，最接近的是 ${n} 題：${text(r.x)}。`;bad=true}}
+  $("plan").textContent=t;$("plan").classList.toggle("bad",bad);$("draw").disabled=!n;
+}
+function pickSet(not,x){const p=pools(not),o=[];x.forEach((r,i)=>r.forEach((v,j)=>o.push(...shuf(p[i][j]).slice(0,v))));return shuf(o).map(item)}
+function sync(){R={n:clamp($("num").value,1,100),nat:clamp($("pn").value,0,100),l1:clamp($("l1").value,0,100),l2:clamp($("l2").value,0,100)};put("ratio",R);plan()}
+const fill=()=>{$("num").value=R.n;$("pn").value=R.nat;$("l1").value=R.l1;$("l2").value=R.l2};
+for(const k of["num","pn","l1","l2"]){$(k).oninput=sync;$(k).onchange=()=>{sync();fill()}}
+$("draw").onclick=()=>{
+  const has=new Set(P.map(x=>x.id)),cap=pools(has).map(a=>a.map(b=>b.length)),r=table(target(),cap),got=pickSet(has,r.x);
+  last={ids:got.map(x=>x.id),x:r.x,hits};P.push(...got);render();tab(1);$("right").scrollIntoView({block:"start"});
+};
+// 只換掉剛才抽的那一批，自己挑的題目不動；條件與比例沿用那一次
+$("redo").onclick=()=>{
+  const old=new Set(last.ids),keep=P.filter(x=>!old.has(x.id)),kid=new Set(keep.map(x=>x.id)),now=hits;hits=last.hits;
+  const fresh=pools(new Set([...kid,...old])),x=last.x,room=x.every((r,i)=>r.every((v,j)=>fresh[i][j].length>=v));
+  const got=pickSet(room?new Set([...kid,...old]):kid,x);hits=now;
+  last.ids=got.map(x=>x.id);P=[...keep,...got];render();say("已重抽 "+got.length+" 題");
+};
+// ---- 考卷 ----
+const RP=`<button data-a="rep">回報這題</button>`;
+const opts=x=>{const q=byId[x.id];return x.p.map(i=>q[7][i])},ansOf=x=>L[x.p.indexOf(byId[x.id][8])];
+function qHTML(q,x,no,acts){
+  const u=unitOf(q),p=x?x.p:[0,1,2,3];
+  return `<div class="q" data-id="${esc(q[0])}"><div class="meta"><b>${esc(srcText(q))}</b><span>${u.s}・${esc(u.n)}</span><span>${LV[q[4]]}</span>${q[5]?"<span>情境題</span>":""}</div>
+  <p class="stem">${no?no+". ":""}${esc(q[6])}</p><ol>${p.map((i,j)=>`<li class="${i===q[8]?"ok":""}">(${L[j]}) ${esc(q[7][i])}</li>`).join("")}</ol>
+  <p class="ex">答案 ${L[p.indexOf(q[8])]}。${q[9]?esc(q[9]):"這題沒有附解析。"}</p><div class="row acts">${acts}</div></div>`}
+// 開新考卷：清掉現在的考卷。按第二下才會清，避免誤按
+const NEW=[...document.querySelectorAll(".new")];let ntm;
+const calm=()=>{clearTimeout(ntm);NEW.forEach(b=>{b.textContent="開新考卷";b.dataset.on=""})};
+NEW.forEach(b=>b.onclick=()=>{
+  if(!b.dataset.on){calm();b.dataset.on=1;b.textContent=`確定清掉這 ${P.length} 題？再按一次`;ntm=setTimeout(calm,6000);return}
+  P=[];last=null;$("title").value="基礎醫學小考";put("title",$("title").value);render();tab(2);say("已開新考卷");
+});
+function render(){
+  calm();
+  P=P.filter(x=>byId[x.id]);put("paper2",P);
+  $("t1").textContent=`我的考卷（${P.length} 題）`;
+  const c=[0,0,0,0],a=[0,0,0,0],s=[0,0];P.forEach(x=>{const q=byId[x.id];c[q[4]]++;s[q[1]]++;a[x.p.indexOf(q[8])]++});
+  $("stat").textContent=P.length?`國考題 ${s[0]}、練習題 ${s[1]}　｜　入門 ${c[1]}、進階 ${c[2]}、衝刺 ${c[3]}　｜　答案 A ${a[0]}、B ${a[1]}、C ${a[2]}、D ${a[3]}`:"";
+  const left=last?last.ids.filter(i=>P.some(x=>x.id===i)).length:0;$("again").hidden=!left;
+  if(left){$("agtxt").textContent=`剛才隨機抽了 ${last.ids.length} 題。`;$("redo").textContent=`不滿意，重抽這 ${last.ids.length} 題`}
+  $("list").innerHTML=P.length?P.map((x,i)=>qHTML(byId[x.id],x,i+1,`<button data-a="up" aria-label="上移" ${i?"":"disabled"}>↑</button><button data-a="down" aria-label="下移" ${i<P.length-1?"":"disabled"}>↓</button><button data-a="del">刪除</button>${RP}`)).join(""):`<p id="empty">考卷還沒有題目。請到「挑題」隨機抽題，或自己把題目加入考卷。</p>`;
+  $("had").hidden=!P.length;$("hadt").textContent=`考卷裡還有之前的 ${P.length} 題，新抽的會接在後面。`;NEW.forEach(b=>b.disabled=!P.length);
+  for(const b of ["w1","w2","copy","mixq","mixo"])$(b).disabled=!P.length;
+}
+$("list").onclick=e=>{
+  const b=e.target.closest("button[data-a]");if(!b)return;const id=b.closest(".q").dataset.id,i=P.findIndex(x=>x.id===id),a=b.dataset.a;if(i<0)return;
+  if(a==="rep"){openRep(id);return}
+  if(a==="del")P.splice(i,1);else{const j=a==="up"?i-1:i+1;[P[i],P[j]]=[P[j],P[i]]}
+  render();
+};
+// ---- 自己挑題 ----
+const PER=20,OUT=`<button data-a="add" class="go">加入考卷</button>`+RP,IN=`<button data-a="add" class="in">✓ 已加入，按一下移除</button>`+RP;
+function browse(){
+  const has=new Set(P.map(x=>x.id)),n=Math.max(1,Math.ceil(hits.length/PER));page=Math.max(0,Math.min(page,n-1));
+  $("binfo").textContent=`符合條件 ${hits.length.toLocaleString()} 題，第 ${page+1}／${n} 頁。`;
+  $("blist").innerHTML=hits.slice(page*PER,page*PER+PER).map(q=>qHTML(q,null,0,has.has(q[0])?IN:OUT)).join("");
+  $("prev").disabled=!page;$("nextp").disabled=page>=n-1;
+}
+$("blist").onclick=e=>{const g=e.target.closest("button[data-a=rep]");if(g){openRep(g.closest(".q").dataset.id);return}const b=e.target.closest("button[data-a=add]");if(!b)return;const id=b.closest(".q").dataset.id,i=P.findIndex(x=>x.id===id),r=b.parentNode;
+  if(i<0)P.push(item(byId[id]));else P.splice(i,1);r.innerHTML=i<0?IN:OUT;r.firstChild.focus();render();plan()};
+function tab(n){$("paper").hidden=n!==1;$("browse").hidden=n!==2;$("t1").setAttribute("aria-selected",n===1);$("t2").setAttribute("aria-selected",n===2);if(n===2){browse();plan()}}
+$("t1").onclick=()=>tab(1);$("t2").onclick=()=>tab(2);
+$("prev").onclick=()=>{page--;browse();$("right").scrollIntoView()};$("nextp").onclick=()=>{page++;browse();$("right").scrollIntoView()};
+// ---- 控制 ----
+$("side").addEventListener("click",e=>{const b=e.target.closest("button[data-g]");if(!b)return;const g=b.dataset.g,v=+b.dataset.v;F[g]=F[g].includes(v)?F[g].filter(x=>x!==v):[...F[g],v];
+  if(g==="ty"&&v===1&&F.ty.includes(1))F.sub=[2];
+  chips();document.querySelector(`button[data-g="${g}"][data-v="${v}"]`).focus();
+  if(g!=="src"&&g!=="lv")F.unit=F.unit.filter(k=>{const u=META.units.find(x=>x.k===k);return(!F.sub.length||F.sub.includes(SUB.indexOf(u.s)))&&(!F.mod.length||F.mod.includes(u.m))});
+  filter()});
+$("units").onchange=e=>{const k=e.target.dataset.u;F.unit=e.target.checked?[...F.unit,k]:F.unit.filter(x=>x!==k);$("usum").textContent=F.unit.length?`單元：已選 ${F.unit.length} 個`:"單元：不限";filter(true)};
+$("y1").onchange=e=>{F.y1=e.target.value;filter()};$("y2").onchange=e=>{F.y2=e.target.value;filter()};
+let kt;$("kw").oninput=e=>{clearTimeout(kt);kt=setTimeout(()=>{F.kw=e.target.value.trim();filter()},200)};
+$("see").onclick=()=>{tab(2);$("right").scrollIntoView({block:"start"})};
+$("reset").onclick=()=>{F=blank();$("kw").value=$("y1").value=$("y2").value="";chips();filter();say("條件已清除")};
+$("mixq").onclick=()=>{P=shuf(P);render()};
+$("mixo").onclick=()=>{let k=0;P.forEach(x=>{if(byId[x.id][10]){k++;return}x.p=shuf(x.p)});render();say(k?`已打亂選項；${k} 題的選項或解析提到其他選項，維持原順序`:"已打亂選項")};
+$("showa").onchange=e=>{$("list").classList.toggle("ans",e.target.checked);put("showa",e.target.checked)};
+$("showsrc").onchange=e=>put("showsrc",e.target.checked);
+$("title").oninput=e=>put("title",e.target.value);
+// ---- 匯出 ----
+const name=()=>$("title").value.trim()||"考卷";
+$("copy").onclick=async()=>{
+  const s=$("showsrc").checked,t=name()+"\n\n"+P.map((x,i)=>{const q=byId[x.id];return `${i+1}. ${q[6]}${s?`（${srcText(q)}）`:""}\n`+opts(x).map((o,j)=>`(${L[j]}) ${o}`).join("\n")}).join("\n\n")+"\n\n答案："+P.map((x,i)=>`${i+1}.${ansOf(x)}`).join("　");
+  try{await navigator.clipboard.writeText(t);say("已複製題目，最後附答案")}catch(e){say("瀏覽器不允許複製，請改用下載")}};
+let lib;const loadDocx=()=>lib=lib||new Promise((ok,no)=>{const s=document.createElement("script");s.src="docx.js";s.onload=()=>window.docx?ok(window.docx):no({code:"lib"});s.onerror=()=>{lib=null;no({code:"lib"})};document.head.append(s)});
+async function makeDocx(key){
+  const D=await loadDocx(),f={ascii:"Microsoft JhengHei",hAnsi:"Microsoft JhengHei",eastAsia:"Microsoft JhengHei",cs:"Microsoft JhengHei"};
+  const R=(t,o={})=>new D.TextRun({text:t,font:f,size:22,...o}),Pg=(c,o={})=>new D.Paragraph({children:[].concat(c),spacing:{after:40,line:300},...o});
+  const C=D.AlignmentType.CENTER,out=[Pg(R(name()+(key?"（答案卷）":""),{bold:true,size:32}),{alignment:C,spacing:{after:160}})];
+  if(!key)out.push(Pg(R("班級：____________　學號：____________　姓名：____________　得分：________"),{spacing:{after:240}}));
+  else{
+    const cell=(t,b)=>new D.TableCell({width:{size:963,type:D.WidthType.DXA},margins:{top:40,bottom:40},children:[Pg(R(t,{bold:b,size:20}),{alignment:C,spacing:{after:0}})]}),rows=[];
+    for(let i=0;i<P.length;i+=10){const g=[...Array(10).keys()].map(j=>P[i+j]);rows.push(new D.TableRow({cantSplit:true,children:g.map((x,j)=>cell(x?String(i+j+1):"",false))}),new D.TableRow({cantSplit:true,children:g.map(x=>cell(x?ansOf(x):"",true))}))}
+    out.push(new D.Table({width:{size:9630,type:D.WidthType.DXA},columnWidths:Array(10).fill(963),rows}),Pg(R(""),{spacing:{after:120}}));
+  }
+  const src=key||$("showsrc").checked;
+  const site=/^https:/.test(location.href)&&!window.claude?location.origin+location.pathname+"#changes":"";
+  P.forEach((x,i)=>{const q=byId[x.id],o=opts(x),ind={left:460},short=o.every(t=>t.length<=9);
+    out.push(Pg([R(`${i+1}. `,{bold:true}),R(q[6]),...(src?[R(`（${srcText(q)}${key?`，${LV[q[4]]}`:""}）`,{size:18,color:"666666"})]:[])],{indent:{left:460,hanging:460},keepNext:true,keepLines:true,spacing:{before:160,after:60,line:300}}));
+    const a=ansOf(x),run=(t,j)=>R(`(${L[j]}) ${t}`,key&&L[j]===a?{bold:true,color:"B8321F"}:{});
+    if(short)out.push(Pg(o.flatMap((t,j)=>j?[new D.TextRun({text:"\t"}),run(t,j)]:[run(t,j)]),{indent:ind,tabStops:[2750,5040,7330].map(p=>({type:D.TabStopType.LEFT,position:p})),keepLines:true,keepNext:!!key}));
+    else o.forEach((t,j)=>out.push(Pg(run(t,j),{indent:{left:880,hanging:420},keepLines:true,keepNext:j<3||!!key})));
+    if(key)out.push(Pg(R(`答案 ${a}。${q[9]||"這題沒有附解析。"}`,{size:20}),{indent:ind,keepLines:true,shading:{type:D.ShadingType.CLEAR,fill:"EEF4F7",color:"auto"},spacing:{before:60,after:80,line:290}}));
+  });
+  const doc=new D.Document({styles:{default:{document:{run:{font:f,size:22}}}},sections:[{properties:{page:{size:{width:11906,height:16838},margin:{top:1000,bottom:900,left:1138,right:1138}}},
+    footers:{default:new D.Footer({children:[new D.Paragraph({alignment:C,children:[new D.TextRun({children:["第 ",D.PageNumber.CURRENT," 頁，共 ",D.PageNumber.TOTAL_PAGES," 頁"],font:f,size:18})]}),...(key?[new D.Paragraph({alignment:C,children:[new D.TextRun({text:`題庫版本 ${ST.version}${site?`　更正紀錄：${site}`:""}`,font:f,size:16,color:"666666"})]})]:[])]})},children:out}]});
+  return D.Packer.toBlob(doc);
+}
+let dl;const getDl=()=>dl=dl||(window.claude&&claude.use?claude.use("downloads").catch(()=>null):Promise.resolve(null)).then(d=>{if(!d)dl=null;return d});
+const wait=(p,ms,code)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no({code}),ms))]);
+const WHY={declined:"下載沒有完成：剛才的確認視窗沒有按同意。請再按一次，並在視窗中同意下載。",rate_limited:"按得太快了，請等幾秒再按一次。",lib:"Word 產生工具沒有載入，請重新整理網頁後再試。"};
+const dlErr=t=>{$("dlmsg").textContent=t||"";$("dlmsg").hidden=!t};
+// 沒有 Claude 環境時（例如放在 GitHub），用瀏覽器一般下載
+function plain(fn,b){const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=fn;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+async function exp(key,btn){
+  const t=btn.textContent;btn.disabled=true;btn.textContent="製作中…";dlErr();
+  try{
+    const b=await makeDocx(key),fn=`${name().replace(/[^\p{L}\p{N} ._-]/gu,"_")}_${key?"答案卷":"學生卷"}.docx`;
+    if(!window.claude)plain(fn,b);else{const d=await wait(getDl(),20000,"none");if(!d)throw{code:"none"};await d.save({filename:fn,data:b})}
+    say("已下載");
+  }catch(e){const c=e&&e.code||"make";dlErr(WHY[c]||`這個畫面不能下載，請改在瀏覽器分頁開啟這個網站，或先用「複製文字」貼到 Word。（代碼：${c}${e&&e.message?"，"+String(e.message).slice(0,120):""}）`)}
+  btn.textContent=t;btn.disabled=!P.length;
+}
+// ---- 回饋與回報 ----
+const day=()=>{const d=new Date();return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`};
+const SEG={use:["小考","期中期末考","課堂練習","其他"],quality:[1,2,3,4,5],ease:[1,2,3,4,5],kind:["答案","題目敘述","解析","分類或難易度","其他"]},V={};
+document.querySelectorAll(".seg").forEach(s=>{const k=s.dataset.k;s.innerHTML=SEG[k].map(v=>`<button type="button" aria-pressed="false">${v}</button>`).join("");
+  s.onclick=e=>{const b=e.target.closest("button");if(!b)return;V[k]=b.textContent;s.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b))}});
+const clearSeg=(...ks)=>ks.forEach(k=>{delete V[k];document.querySelectorAll(`.seg[data-k=${k}] button`).forEach(b=>b.setAttribute("aria-pressed",false))});
+document.querySelectorAll("dialog").forEach(d=>{d.querySelector("[data-close]").onclick=()=>d.close()});
+// 送不出去的先留在這台電腦，下次開網站再補送
+let sending=false;
+async function flush(){
+  if(!LOG_URL||sending)return false;sending=true;
+  try{for(let q=get("queue",[]);q.length;){const r=await(await fetch(LOG_URL,{method:"POST",body:JSON.stringify(q[0])})).json();if(!r.ok)throw 0;q=get("queue",[]).slice(1);put("queue",q)}return true}
+  catch(e){return false}finally{sending=false}}
+const post=o=>{put("queue",[...get("queue",[]),{...o,id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),version:ST.version}].slice(-30));return flush()};
+let pend=null;
+function ask(key,btn){if(get("fbday","")===day()){exp(key,btn);return}pend=[key,btn];$("fbe").textContent="";$("fb").showModal()}
+$("w1").onclick=e=>ask(false,e.currentTarget);$("w2").onclick=e=>ask(true,e.currentTarget);
+$("fbf").onsubmit=e=>{e.preventDefault();const t=$("fbx").value.trim();
+  const miss=!V.use?"第 1 題還沒選":!V.quality?"第 2 題還沒選":!V.ease?"第 3 題還沒選":!t?"第 4 題請寫一句話":"";
+  if(miss){$("fbe").textContent=miss+"。";return}
+  const s=[0,0];P.forEach(x=>s[byId[x.id][1]]++);
+  post({action:"feedback",use:V.use,quality:+V.quality,ease:+V.ease,text:t,nat:s[0],prac:s[1]});
+  put("fbday",day());$("fb").close();clearSeg("use","quality","ease");$("fbx").value="";exp(...pend)};
+let rid=null;
+function openRep(id){const q=byId[id];rid=id;$("rpq").textContent=`${srcText(q)}：${q[6].length>60?q[6].slice(0,60)+"…":q[6]}`;$("rpe").textContent="";clearSeg("kind");$("rpx").value="";$("rp").showModal()}
+$("rpf").onsubmit=async e=>{e.preventDefault();const t=$("rpx").value.trim(),m=$("rpm").value.trim(),q=byId[rid];
+  const miss=!V.kind?"請選哪裡有問題。":!t?"請寫一句說明。":m&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)?"Email 格式不對，請檢查。":"";
+  if(miss){$("rpe").textContent=miss;return}
+  const b=e.submitter;if(b)b.disabled=true;
+  const ok=await post({action:"report",qid:qid(q),src:SRC[q[1]],sub:SUB[q[2]],unit:unitOf(q).n,kind:V.kind,text:t,email:m});
+  if(b)b.disabled=false;$("rp").close();say(ok?"已收到回報，謝謝您":LOG_URL?"目前連不上網路，回報已先存在這台電腦，下次開網站會自動送出":"試用版：回報功能正常，但還沒有接上收件的試算表")};
+loadDocx().catch(()=>{});getDl();
+// ---- 載入 ----
+async function load(){
+  try{const s=await fetch("status.json",{cache:"no-cache"});if(s.ok)ST=Object.assign(ST,await s.json())}catch(e){}
+  const r=await fetch("bank.json?v="+ST.version);if(!r.ok)throw 0;
+  const rd=r.body.getReader(),parts=[];let n=0;
+  for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;$("total").textContent=`題庫載入中… ${Math.round(n/1024).toLocaleString()} KB`}
+  Q=JSON.parse(await new Blob(parts).text());
+  const hold=new Set(ST.hold);Q=Q.filter(q=>!hold.has(q[0]));const gone=P.filter(x=>hold.has(x.id)).length;
+  Q.forEach(q=>{const u=unitOf(q);q.t=[q[0],qid(q),q[6],...q[7],q[9],u.n,u.c].join(" ").toLowerCase();byId[q[0]]=q});
+  const k=[0,0];Q.forEach(q=>k[q[1]]++);
+  $("total").textContent=`共 ${Q.length.toLocaleString()} 題：國考題 ${k[0].toLocaleString()}、練習題 ${k[1].toLocaleString()}`;
+  const c=[[0,0],[0,0],[0,0]];Q.forEach(q=>c[q[2]][q[1]]++);
+  $("nt").innerHTML=c.map((x,i)=>`<tr><td>${SUB[i]}</td><td>${x[0].toLocaleString()}</td><td>${x[1]}</td></tr>`).join("");
+  $("ver").textContent=`共 ${Q.length.toLocaleString()} 題，題庫版本：${ST.version}。`;$("noex").textContent=`${Q.filter(q=>!q[9]).length} 題沒有解析。`;
+  $("hold").textContent=ST.hold.length?`目前有 ${ST.hold.length} 題因為有疑慮先下架：${ST.hold.map(i=>i.replace("#"," 第 ")+(i.includes("#")?" 題":"")).join("、")}。`:"目前沒有下架中的題目。";
+  $("cl").innerHTML=ST.changes.map(x=>`<tr><td>${esc(x[0])}</td><td>${esc(x[1])}</td><td>${esc(x[2])}</td></tr>`).join("");
+  const ys=[...new Set(Q.filter(q=>!q[1]).map(q=>q[0].split("#")[0]))].sort((a,b)=>yn(a)-yn(b));
+  for(const[i,t]of[["y1","最早"],["y2","最新"]]){$(i).innerHTML=`<option value="">${t}</option>`+ys.map(y=>`<option>${y}</option>`).join("");$(i).value=F[i]}
+  $("kw").value=F.kw;$("title").value=get("title","基礎醫學小考");$("showsrc").checked=get("showsrc",false);$("showa").checked=get("showa",true);$("list").classList.toggle("ans",$("showa").checked);
+  chips();filter();
+  fill();render();browse();plan();flush();
+  if(gone)say(`考卷裡有 ${gone} 題因為有疑慮已下架，已自動移除`);
+}
+chips();load().catch(()=>{$("total").textContent="題庫載入失敗，請重新整理頁面"});
+}
+</script>
+</body>
+</html>
